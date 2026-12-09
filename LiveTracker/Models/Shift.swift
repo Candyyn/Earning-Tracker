@@ -19,6 +19,8 @@ final class Shift: Identifiable {
     
     var calendarEventId: String?
     var calendarSyncIdentifier: String?
+    var calendarRevision: String?
+    var calendarMissingSince: Date?
     var dominantShiftType: ShiftType?
     
     init(
@@ -29,7 +31,8 @@ final class Shift: Identifiable {
         breakEnd: Date? = nil,
         breakPaid: Bool = false,
         calendarEventId: String? = nil,
-        calendarSyncIdentifier: String? = nil
+        calendarSyncIdentifier: String? = nil,
+        calendarRevision: String? = nil
     ) {
         self.id = id
         self.start = start
@@ -39,6 +42,8 @@ final class Shift: Identifiable {
         self.breakPaid = breakPaid
         self.calendarEventId = calendarEventId
         self.calendarSyncIdentifier = calendarSyncIdentifier
+        self.calendarRevision = calendarRevision
+        self.calendarMissingSince = nil
         self.dominantShiftType = nil
     }
     
@@ -59,7 +64,7 @@ final class Shift: Identifiable {
     ) -> ShiftType {
         guard start < end else { return .day }
 
-        let calendar = Calendar.current
+        let calendar = SwedishMarket.calendar
         let step: TimeInterval = 15 * 60
         let startYear = calendar.component(.year, from: start)
         let endYear = calendar.component(.year, from: end)

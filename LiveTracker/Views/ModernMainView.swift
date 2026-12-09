@@ -32,9 +32,12 @@ struct EarningsDisplayView: View {
             Text(showsEarnings ? formattedEarnings : "***,**")
                 .contentTransition(.numericText(value: vm.currentEarnings.doubleValue))
                 .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
                 .animation(.easeInOut(duration: 0.2), value: vm.currentEarnings)
                 .foregroundStyle(.primary)
                 .privacySensitive()
+                .accessibilityLabel(showsEarnings ? Text(formattedEarnings) : Text("Belopp dolt"))
             
             TextShimmer(vm: vm, duration: 2)
                 .font(.subheadline)
@@ -47,12 +50,19 @@ struct EarningsDisplayView: View {
 }
 
 struct ModernMainView: View {
+    private struct ShiftLinkRequest: Identifiable {
+        let id = UUID()
+        let link: ShiftDeepLink
+    }
+
     var vm: EarningsViewModel
     var sm: SettingsViewModel
 
     @Environment(\.scenePhase) private var scenePhase
+    @ScaledMetric(relativeTo: .title2) private var actionButtonSize: CGFloat = 65
     @State private var showSettings = false
     @State private var showShifts = false
+    @State private var shiftLinkRequest: ShiftLinkRequest?
     
     var body: some View {
         ZStack {
@@ -72,6 +82,7 @@ struct ModernMainView: View {
                 // Central Glass Capsule
                 EarningsDisplayView(vm: vm, showsEarnings: sm.showEarned)
                     .padding(.vertical, 40)
+                    .redacted(reason: sm.showEarned ? [] : .privacy)
                 
                 Spacer()
                 
@@ -81,7 +92,7 @@ struct ModernMainView: View {
                         Image(systemName: "calendar")
                             .font(.title2)
                             .foregroundStyle(.primary)
-                            .frame(width: 65, height: 65)
+                            .frame(width: actionButtonSize, height: actionButtonSize)
                             .background(.ultraThinMaterial, in: Circle())
                             .shadow(color: Color.black.opacity(0.15), radius: 10, x: 0, y: 5)
                             .overlay(Circle().stroke(Color.white.opacity(0.15), lineWidth: 1))
@@ -93,7 +104,7 @@ struct ModernMainView: View {
                         Image(systemName: "gearshape")
                             .font(.title2)
                             .foregroundStyle(.primary)
-                            .frame(width: 65, height: 65)
+                            .frame(width: actionButtonSize, height: actionButtonSize)
                             .background(.ultraThinMaterial, in: Circle())
                             .shadow(color: Color.black.opacity(0.15), radius: 10, x: 0, y: 5)
                             .overlay(Circle().stroke(Color.white.opacity(0.15), lineWidth: 1))
@@ -113,25 +124,41 @@ struct ModernMainView: View {
                         }
                     }
             }
-            .presentationDetents([.medium, .large])
-            .presentationBackgroundInteraction(.automatic)
             .presentationBackground(.regularMaterial)
+            .redacted(reason: sm.showEarned ? [] : .privacy)
         }
-        .sheet(isPresented: $showShifts) {
+        .sheet(isPresented: $showShifts, onDismiss: {
+            shiftLinkRequest = nil
+        }) {
             NavigationStack {
-                ShiftView(viewModel: vm)
+                ShiftView(
+                    viewModel: vm,
+                    requestedLink: shiftLinkRequest?.link
+                )
+                    .id(shiftLinkRequest?.id)
                     .toolbar {
                         ToolbarItem {
                             Button("Klar") { showShifts.toggle() }
                         }
                     }
             }
-            .presentationDetents([.medium, .large])
-            .presentationBackgroundInteraction(.automatic)
             .presentationBackground(.regularMaterial)
+            .redacted(reason: sm.showEarned ? [] : .privacy)
+        }
+        .fullScreenCover(isPresented: Binding(
+            get: { !sm.hasCompletedOnboarding },
+            set: { if !$0 { sm.hasCompletedOnboarding = true } }
+        )) {
+            OnboardingView(settings: sm, earningsViewModel: vm)
         }
         .task {
             vm.start()
+        }
+        .onOpenURL(perform: openDeepLink)
+        .onChange(of: showSettings) { _, isPresented in
+            if !isPresented, shiftLinkRequest != nil, !showShifts {
+                showShifts = true
+            }
         }
         .onChange(of: scenePhase) { _, newPhase in
             switch newPhase {
@@ -150,6 +177,16 @@ struct ModernMainView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(vm.errorMessage ?? "")
+        }
+    }
+
+    private func openDeepLink(_ url: URL) {
+        guard let link = ShiftDeepLink(url: url) else { return }
+        shiftLinkRequest = ShiftLinkRequest(link: link)
+        if showSettings {
+            showSettings = false
+        } else {
+            showShifts = true
         }
     }
 }

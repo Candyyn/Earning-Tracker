@@ -9,6 +9,7 @@ final class MockCalendarService: CalendarProviding {
     var fetchedShifts: [CalendarShift] = []
     private(set) var saveCallCount = 0
     private(set) var deleteCallCount = 0
+    private(set) var operationLog: [String] = []
 
     init(authorizationStatus: CalendarAccessStatus = .notDetermined) {
         self.authorizationStatus = authorizationStatus
@@ -19,20 +20,44 @@ final class MockCalendarService: CalendarProviding {
         authorizationStatus = .fullAccess
     }
 
+    func setChangeHandler(_ handler: (@MainActor () -> Void)?) {}
+
+    var calendarChanged = false
+    var calendars: [CalendarChoice] = [CalendarChoice(id: "mock-calendar", title: "Arbetspass", accountTitle: "iCloud")]
+    var selectedCalendarTitle: String? = "Arbetspass"
+
+    func acknowledgeCalendarChange() {
+        calendarChanged = false
+    }
+
+    func availableCalendars() throws -> [CalendarChoice] { calendars }
+
+    func selectCalendar(identifier: String?) throws {
+        let title = calendars.first { $0.id == identifier }?.title ?? "Arbetspass"
+        if title != selectedCalendarTitle || identifier == nil {
+            calendarChanged = true
+        }
+        selectedCalendarTitle = title
+    }
+
     func save(_ shift: Shift) throws -> CalendarEventLink {
         saveCallCount += 1
+        operationLog.append("save")
         if let saveError { throw saveError }
         return CalendarEventLink(
             eventIdentifiers: "mock-event-\(shift.id.uuidString)",
-            syncIdentifier: "livetracker:\(shift.id.uuidString.lowercased())"
+            syncIdentifier: "livetracker:\(shift.id.uuidString.lowercased())",
+            revision: "mock-revision-\(saveCallCount)"
         )
     }
 
     func fetchShifts(from start: Date, to end: Date) throws -> [CalendarShift] {
-        fetchedShifts
+        operationLog.append("fetch")
+        return fetchedShifts
     }
 
     func delete(_ shift: Shift) throws {
         deleteCallCount += 1
+        operationLog.append("delete")
     }
 }

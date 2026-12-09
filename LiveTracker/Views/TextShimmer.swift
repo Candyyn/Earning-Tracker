@@ -25,21 +25,30 @@ struct TextShimmer: View {
     }
 
     var body: some View {
-        let text = "\(SwedishMarket.currencyWithOre(vm.currentlyHourly))/tim\(vm.isOnBreak() ? " - rast" : "")"
+        let text: String = if !vm.isWorking {
+            String(localized: "Inte i arbete just nu")
+        } else if vm.isOnBreak() {
+            String(localized: "Rast")
+        } else {
+            "\(SwedishMarket.currencyWithOre(vm.currentlyHourly))/\(String(localized: "tim"))"
+        }
         
         ZStack {
             Text(text)
                 .contentTransition(.numericText(value: vm.currentlyHourly.doubleValue))
                 .animation(.default, value: vm.currentEarnings)
-                .font(.system(size: 15, weight: .bold, design: .monospaced))
+                .font(.subheadline.weight(.bold).monospaced())
                 .foregroundColor(.secondary)
+                .privacySensitive()
             
             if !reduceMotion {
                 Text(text)
                     .contentTransition(.numericText(value: vm.currentlyHourly.doubleValue))
                     .animation(.default, value: vm.currentEarnings)
-                    .font(.system(size: 15, weight: .bold, design: .monospaced))
+                    .font(.subheadline.weight(.bold).monospaced())
                     .foregroundStyle(shimmerColor)
+                    .privacySensitive()
+                    .accessibilityHidden(true)
                     .phaseAnimator([false, true]) { content, phase in
                         content
                             .mask {

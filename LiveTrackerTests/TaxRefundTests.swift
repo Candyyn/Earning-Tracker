@@ -38,7 +38,7 @@ struct TaxRefundTests {
 
         #expect(breakdown.netPay == existingNet)
         #expect(breakdown.taxableGross - breakdown.estimatedWithheldTax == breakdown.netPay)
-        #expect(breakdown.vacationPay == breakdown.grossPay * PaySettings.vacationBonusRate)
+        #expect(breakdown.vacationPay == breakdown.grossPay * settings.vacationBonusRate)
     }
 
     @Test func forecastUsesOnlyPopulatedMonthsAndProducesOrderedRanges() throws {
@@ -107,6 +107,8 @@ struct TaxRefundTests {
     @Test func fractionalHoursKeepDecimalPrecisionUntilPresentation() throws {
         var settings = PaySettings(
             hourlyRate: 100,
+            taxMode: .flat,
+            taxRate: .exact("0.30"),
             startRange: .distantPast,
             endRange: .distantFuture
         )

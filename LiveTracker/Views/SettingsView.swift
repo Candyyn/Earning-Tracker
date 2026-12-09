@@ -107,7 +107,7 @@ struct SettingsView: View {
                     systemImage: viewModel.showEarned ? "eye" : "eye.slash"
                 )
             }
-            .accessibilityHint("Styr om intjänat belopp visas på startsidan.")
+            .accessibilityHint("Döljer alla belopp i appen, till exempel när någon tittar på skärmen.")
         }
     }
 
@@ -150,9 +150,21 @@ struct SettingsView: View {
                     openSystemSettings()
                 }
             case .connected, .failed:
+                NavigationLink {
+                    CalendarPickerView(earningsViewModel: earningsViewModel)
+                } label: {
+                    LabeledContent {
+                        Text(calendarSync.selectedCalendarTitle ?? String(localized: "Välj"))
+                            .foregroundStyle(calendarSync.needsCalendarChoice ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                    } label: {
+                        Label("Kalender", systemImage: "calendar")
+                    }
+                }
+                .accessibilityIdentifier("settings.chooseCalendar")
                 Button("Synka nu", systemImage: "arrow.trianglehead.2.clockwise.rotate.90") {
                     synchronizeCalendar()
                 }
+                .disabled(calendarSync.needsCalendarChoice)
                 Button("Koppla från kalender", systemImage: "calendar.badge.minus", role: .destructive) {
                     calendarSync.disconnect()
                 }
@@ -162,7 +174,11 @@ struct SettingsView: View {
         } header: {
             Text("Kalender")
         } footer: {
-            Text("När kalendern är ansluten synkas passen med kalendern Arbetspass på den här enheten.")
+            if calendarSync.needsCalendarChoice {
+                Text("Välj vilken kalender dina pass ska synkas med.")
+            } else {
+                Text("Passen synkas med en kalender i iCloud, så de finns på alla dina enheter. Ändringar i kalendern läses in i appen.")
+            }
         }
     }
 

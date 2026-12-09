@@ -3,18 +3,24 @@ import SwiftUI
 
 struct ShiftView: View {
     var viewModel: EarningsViewModel
+    let requestedLink: ShiftDeepLink?
 
     @Query(sort: \Shift.start, order: .forward) private var allShifts: [Shift]
     @State private var editor: ShiftEditorViewModel
     @State private var pendingDeletion: Shift?
 
-    init(viewModel: EarningsViewModel) {
+    init(viewModel: EarningsViewModel, requestedLink: ShiftDeepLink? = nil) {
         self.viewModel = viewModel
+        self.requestedLink = requestedLink
         _editor = State(initialValue: ShiftEditorViewModel(earningsViewModel: viewModel))
     }
 
     var body: some View {
         @Bindable var editor = editor
+        // Computed once per render: each of these walks every shift in the month.
+        let month = monthInterval
+        let monthShifts = filteredShifts(in: month)
+        let hours = viewModel.workedHoursByType(for: monthShifts, within: month)
 
         List {
             Section {
@@ -25,7 +31,7 @@ struct ShiftView: View {
                 )
             }
 
-            if filteredShifts.isEmpty {
+            if monthShifts.isEmpty {
                 Section {
                     VStack(spacing: 14) {
                         Image(systemName: "calendar.badge.plus")
@@ -57,14 +63,14 @@ struct ShiftView: View {
             } else {
                 Section("Översikt") {
                     MonthlyShiftSummary(
-                        shiftCount: filteredShifts.count,
-                        hours: monthHours.total,
-                        earnings: monthEarnings,
-                        breakdown: monthBreakdown
+                        shiftCount: monthShifts.count,
+                        hours: hours.total,
+                        earnings: viewModel.totalEarningsForShifts(monthShifts, within: month),
+                        breakdown: breakdown(for: monthShifts, hours: hours)
                     )
                 }
 
-                ForEach(groupedShifts, id: \.day) { group in
+                ForEach(grouped(monthShifts), id: \.day) { group in
                     Section {
                         ForEach(group.shifts) { shift in
                             ShiftRow(shift: shift, earnings: viewModel.earningsForFullShift(shift))
@@ -107,12 +113,19 @@ struct ShiftView: View {
             }
         }
         .sheet(isPresented: $editor.isEditorPresented) {
-            ShiftEditorSheet(editor: editor, allShifts: allShifts)
+            ShiftEditorSheet(editor: editor)
                 .presentationDetents([.large])
                 .interactiveDismissDisabled(editor.isDirty)
         }
-        .task {
-            await editor.synchronizeCalendarIfEnabled()
+        .task(id: requestedLink) {
+            if openRequestedShift() { return }
+            await editor.synchronizeCalendarIfEnabled(
+                referenceDate: requestedLink?.referenceDate
+            )
+            await Task.yield()
+            if requestedLink != nil, !openRequestedShift() {
+                editor.errorMessage = "Arbetspasset från kalenderlänken kunde inte hittas."
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
             Task {
@@ -129,8 +142,8 @@ struct ShiftView: View {
             presenting: pendingDeletion
         ) { shift in
             Button("Ta bort pass", role: .destructive) {
-                editor.delete([shift])
                 pendingDeletion = nil
+                Task { await editor.delete([shift]) }
             }
             Button("Avbryt", role: .cancel) {}
         } message: { _ in
@@ -148,32 +161,37 @@ struct ShiftView: View {
 }
 
 private extension ShiftView {
-    var filteredShifts: [Shift] {
-        guard let interval = Calendar.current.dateInterval(of: .month, for: editor.selectedMonth) else {
-            return []
+    @discardableResult
+    func openRequestedShift() -> Bool {
+        guard let requestedLink,
+              let shift = allShifts.first(where: { $0.id == requestedLink.shiftID }) else {
+            return false
         }
-        return allShifts.filter { interval.contains($0.start) }
+        editor.edit(shift)
+        return true
     }
 
-    var groupedShifts: [(day: Date, shifts: [Shift])] {
-        Dictionary(grouping: filteredShifts) { Calendar.current.startOfDay(for: $0.start) }
+    var monthInterval: DateInterval? {
+        SwedishMarket.calendar.dateInterval(of: .month, for: editor.selectedMonth)
+    }
+
+    /// Shifts with any time in the month. A night shift crossing into the
+    /// next month shows in both, and the totals count only each month's hours.
+    func filteredShifts(in month: DateInterval?) -> [Shift] {
+        guard let month else { return [] }
+        return allShifts.filter { $0.end > month.start && $0.start < month.end }
+    }
+
+    func grouped(_ shifts: [Shift]) -> [(day: Date, shifts: [Shift])] {
+        Dictionary(grouping: shifts) { SwedishMarket.calendar.startOfDay(for: $0.start) }
             .map { (day: $0.key, shifts: $0.value.sorted { $0.start < $1.start }) }
             .sorted { $0.day < $1.day }
     }
 
-    var monthHours: HoursByShiftType {
-        viewModel.workedHoursByType(for: filteredShifts)
-    }
-
-    var monthEarnings: Decimal {
-        viewModel.totalEarningsForShifts(filteredShifts)
-    }
-
-    var monthBreakdown: [ShiftTypeBreakdown] {
-        let shiftCounts = Dictionary(grouping: filteredShifts) {
+    func breakdown(for shifts: [Shift], hours hoursByType: HoursByShiftType) -> [ShiftTypeBreakdown] {
+        let shiftCounts = Dictionary(grouping: shifts) {
             $0.dominantShiftType ?? .day
         }.mapValues { $0.count }
-        let hoursByType = monthHours
 
         return ShiftType.allCases.compactMap { type in
             let hours = hoursByType.hours(for: type)
@@ -285,7 +303,7 @@ private struct MonthlyShiftSummary: View {
         }
     }
 
-    private func metric(title: String, value: String) -> some View {
+    private func metric(title: LocalizedStringKey, value: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title)
                 .font(.caption)
@@ -305,9 +323,9 @@ private struct MonthlyShiftSummary: View {
 
     private func shiftCountText(_ count: Int) -> String {
         switch count {
-        case 0: "Del av blandade pass"
-        case 1: "Huvudtyp för 1 pass"
-        default: "Huvudtyp för \(count) pass"
+        case 0: String(localized: "Del av blandade pass")
+        case 1: String(localized: "Huvudtyp för 1 pass")
+        default: String(localized: "Huvudtyp för \(count) pass")
         }
     }
 }
@@ -328,6 +346,7 @@ private extension HoursByShiftType {
 private struct ShiftRow: View {
     let shift: Shift
     let earnings: Decimal
+    @Environment(\.redactionReasons) private var redactionReasons
 
     private var shiftType: ShiftType {
         shift.dominantShiftType ?? .day
@@ -354,7 +373,6 @@ private struct ShiftRow: View {
                 }
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
             }
 
             Spacer(minLength: 8)
@@ -384,8 +402,13 @@ private struct ShiftRow: View {
         return SwedishMarket.hours(hours)
     }
 
+    /// Leaves the amount out when amounts are hidden, so VoiceOver does not
+    /// read what the screen hides.
     private var accessibilityText: String {
-        "\(timeRange), \(durationText), \(shiftType.displayName), \(SwedishMarket.currencyWithOre(earnings))"
+        let base = "\(timeRange), \(durationText), \(shiftType.displayName)"
+        return redactionReasons.contains(.privacy)
+            ? base
+            : "\(base), \(SwedishMarket.currencyWithOre(earnings))"
     }
 }
 

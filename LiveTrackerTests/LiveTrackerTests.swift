@@ -211,6 +211,22 @@ struct LiveTrackerTests {
         #expect(settings.holidayRateA == 0)
         #expect(settings.holidayRateB == 0)
     }
+
+    @Test func legacyPaySettingsDecodeWithDefaultPercentages() throws {
+        let settings = createTestSettings(hourlyRate: 150)
+        let encoded = try JSONEncoder().encode(settings)
+        var legacyObject = try #require(
+            JSONSerialization.jsonObject(with: encoded) as? [String: Any]
+        )
+        legacyObject.removeValue(forKey: "vacationBonusRate")
+        legacyObject.removeValue(forKey: "taxRate")
+        let legacyData = try JSONSerialization.data(withJSONObject: legacyObject)
+
+        let decoded = try JSONDecoder().decode(PaySettings.self, from: legacyData)
+
+        #expect(decoded.vacationBonusRate == PaySettings.defaultVacationBonusRate)
+        #expect(decoded.taxRate == PaySettings.defaultTaxRate)
+    }
     
     @Test func testComplexRateBoundary() throws {
         let settings = createTestSettings(hourlyRate: 150)

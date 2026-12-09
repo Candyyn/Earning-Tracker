@@ -4,7 +4,9 @@ import Observation
 @Observable
 @MainActor
 final class ShiftEditorViewModel {
-    var start: Date
+    var start: Date {
+        didSet { alignBreakWithShift() }
+    }
     var end: Date
     var breakStart: Date
     var breakEnd: Date
@@ -15,6 +17,7 @@ final class ShiftEditorViewModel {
     var errorMessage: String?
     var isEditorPresented = false
     var isDiscardConfirmationPresented = false
+    private(set) var isSaving = false
 
     private struct Snapshot: Equatable {
         let start: Date
@@ -32,7 +35,7 @@ final class ShiftEditorViewModel {
 
     init(
         earningsViewModel: EarningsViewModel,
-        calendar: Calendar = .current,
+        calendar: Calendar = SwedishMarket.calendar,
         now: @escaping () -> Date = Date.init
     ) {
         let currentDate = now()
@@ -43,9 +46,7 @@ final class ShiftEditorViewModel {
         self.end = currentDate
         self.breakStart = currentDate
         self.breakEnd = currentDate
-        self.selectedMonth = calendar.date(
-            from: calendar.dateComponents([.year, .month], from: currentDate)
-        ) ?? currentDate
+        self.selectedMonth = calendar.dateInterval(of: .month, for: currentDate)?.start ?? currentDate
     }
 
     var isEditing: Bool {
@@ -57,12 +58,12 @@ final class ShiftEditorViewModel {
     }
 
     var validationMessage: String? {
-        guard start < end else { return "Passet måste sluta efter att det börjar." }
+        guard start < end else { return String(localized: "Passet måste sluta efter att det börjar.") }
         guard end.timeIntervalSince(start) <= 24 * 60 * 60 else {
-            return "Ett pass kan inte vara längre än 24 timmar."
+            return String(localized: "Ett pass kan inte vara längre än 24 timmar.")
         }
         if includeBreak && !(start <= breakStart && breakStart < breakEnd && breakEnd <= end) {
-            return "Rasten måste ligga inom passet och sluta efter att den börjar."
+            return String(localized: "Rasten måste ligga inom passet och sluta efter att den börjar.")
         }
         return nil
     }
@@ -72,13 +73,15 @@ final class ShiftEditorViewModel {
         return snapshot != originalSnapshot
     }
 
-    func synchronizeCalendarIfEnabled() async {
+    func synchronizeCalendarIfEnabled(referenceDate: Date? = nil) async {
         earningsViewModel.calendarSync.refreshAuthorizationState()
         guard earningsViewModel.calendarSync.shouldSynchronize else { return }
         do {
-            try await earningsViewModel.synchronizeCalendarIfEnabled()
+            try await earningsViewModel.synchronizeCalendarIfEnabled(
+                referenceDate: referenceDate ?? selectedMonth
+            )
         } catch {
-            errorMessage = "Kalendersynken misslyckades: \(error.localizedDescription)"
+            errorMessage = String(localized: "Kalendersynken misslyckades: \(error.localizedDescription)")
         }
     }
 
@@ -86,7 +89,7 @@ final class ShiftEditorViewModel {
         do {
             try await earningsViewModel.connectCalendar()
         } catch {
-            errorMessage = "Kalendern kunde inte anslutas: \(error.localizedDescription)"
+            errorMessage = String(localized: "Kalendern kunde inte anslutas: \(error.localizedDescription)")
         }
     }
 
@@ -112,32 +115,71 @@ final class ShiftEditorViewModel {
         isEditorPresented = true
     }
 
-    func save(allShifts: [Shift]) {
+    func save() async {
         guard isValid else {
             errorMessage = validationMessage
             return
         }
+        guard !isSaving else { return }
+        isSaving = true
+        defer { isSaving = false }
+
+        // Let a running sync finish instead of failing; nothing below suspends,
+        // so no new sync can start before this edit is written.
+        await earningsViewModel.calendarSync.waitUntilIdle()
 
         let repository = earningsViewModel.shiftRepository
         let shift: Shift
         let isNewShift: Bool
 
-        if let editingShiftID,
-           let existing = allShifts.first(where: { $0.id == editingShiftID }) {
-            shift = existing
+        if let editingShiftID {
+            do {
+                guard let existing = try repository.shift(withID: editingShiftID) else {
+                    errorMessage = String(localized: "Passet har tagits bort, troligen i iCloud-kalendern. Stäng och öppna passlistan igen.")
+                    return
+                }
+                shift = existing
+            } catch {
+                errorMessage = String(localized: "Passet kunde inte läsas: \(error.localizedDescription)")
+                return
+            }
             isNewShift = false
         } else {
             shift = Shift(start: start, end: end)
             isNewShift = true
         }
 
-        shift.start = start
-        shift.end = end
-        shift.breakStart = includeBreak ? breakStart : nil
-        shift.breakEnd = includeBreak ? breakEnd : nil
-        shift.breakPaid = includeBreak && breakPaid
-        shift.updateDominantType(holidayService: repository.holidayService)
+        var link: CalendarEventLink?
+        if earningsViewModel.calendarSync.shouldSynchronize {
+            // iCloud is authoritative: write it first, and leave the local
+            // shift untouched if that fails.
+            let candidate = Shift(
+                id: shift.id,
+                start: start,
+                end: end,
+                calendarEventId: shift.calendarEventId,
+                calendarSyncIdentifier: shift.calendarSyncIdentifier,
+                calendarRevision: shift.calendarRevision
+            )
+            applyEditorValues(to: candidate)
+            do {
+                link = try earningsViewModel.calendarSync.performMutation {
+                    try repository.calendarService.save(candidate)
+                }
+            } catch {
+                errorMessage = String(localized: "Passet ändrades inte eftersom iCloud-kalendern inte kunde uppdateras: \(error.localizedDescription)")
+                return
+            }
+        }
 
+        applyEditorValues(to: shift)
+        if let link {
+            shift.calendarEventId = link.eventIdentifiers
+            shift.calendarSyncIdentifier = link.syncIdentifier
+            shift.calendarRevision = link.revision
+            shift.calendarMissingSince = nil
+        }
+        shift.updateDominantType(holidayService: repository.holidayService)
         do {
             if isNewShift {
                 try repository.insert(shift)
@@ -146,36 +188,21 @@ final class ShiftEditorViewModel {
             }
             earningsViewModel.trackerService.invalidateCache()
         } catch {
-            errorMessage = "Passet kunde inte sparas: \(error.localizedDescription)"
-            return
-        }
-
-        if earningsViewModel.calendarSync.shouldSynchronize {
-            earningsViewModel.calendarSync.recordSyncStarted()
-            let previousCalendarEventID = shift.calendarEventId
-            let previousCalendarSyncIdentifier = shift.calendarSyncIdentifier
-            do {
-                let link = try repository.calendarService.save(shift)
-                shift.calendarEventId = link.eventIdentifiers
-                shift.calendarSyncIdentifier = link.syncIdentifier
-                try repository.save()
-                earningsViewModel.calendarSync.recordSyncSucceeded()
-            } catch {
-                earningsViewModel.calendarSync.recordSyncFailure(error)
-                shift.calendarEventId = previousCalendarEventID
-                shift.calendarSyncIdentifier = previousCalendarSyncIdentifier
-                do {
-                    try repository.save()
-                    errorMessage = "Passet sparades lokalt, men kalendersynken misslyckades: \(error.localizedDescription)"
-                } catch let persistenceError {
-                    errorMessage = "Kalendersynken misslyckades och försöksläget kunde inte sparas: \(persistenceError.localizedDescription)"
+            if link != nil {
+                errorMessage = String(localized: "Passet sparades i iCloud men den lokala kopian kunde inte uppdateras: \(error.localizedDescription)")
+                Task {
+                    try? await earningsViewModel.synchronizeCalendarIfEnabled(referenceDate: selectedMonth)
                 }
+            } else {
+                errorMessage = String(localized: "Passet kunde inte sparas: \(error.localizedDescription)")
             }
+            return
         }
         closeEditor()
     }
 
     func edit(_ shift: Shift) {
+        selectedMonth = calendar.dateInterval(of: .month, for: shift.start)?.start ?? shift.start
         start = shift.start
         end = shift.end
         if let shiftBreakStart = shift.breakStart, let shiftBreakEnd = shift.breakEnd {
@@ -196,37 +223,32 @@ final class ShiftEditorViewModel {
         isEditorPresented = true
     }
 
-    func delete(_ shifts: [Shift]) {
+    func delete(_ shifts: [Shift]) async {
+        await earningsViewModel.calendarSync.waitUntilIdle()
         let repository = earningsViewModel.shiftRepository
-        var calendarErrors: [String] = []
+        // The sync may have removed some of these while we waited.
+        let shifts = shifts.compactMap { try? repository.shift(withID: $0.id) }
+        guard !shifts.isEmpty else { return }
 
         if earningsViewModel.calendarSync.shouldSynchronize {
-            earningsViewModel.calendarSync.recordSyncStarted()
-            for shift in shifts {
-                do {
-                    try repository.calendarService.delete(shift)
-                } catch {
-                    calendarErrors.append(error.localizedDescription)
+            do {
+                try earningsViewModel.calendarSync.performMutation {
+                    for shift in shifts {
+                        try repository.calendarService.delete(shift)
+                    }
                 }
+            } catch {
+                errorMessage = String(localized: "Passet togs inte bort eftersom iCloud-kalendern inte kunde uppdateras: \(error.localizedDescription)")
+                return
             }
-        }
-
-        if !calendarErrors.isEmpty {
-            earningsViewModel.calendarSync.recordSyncFailure(CalendarSyncMutationError.deleteFailed)
-            errorMessage = "Passet togs inte bort eftersom kalenderhändelsen inte kunde tas bort."
-            return
         }
 
         do {
             try repository.delete(shifts)
             earningsViewModel.trackerService.invalidateCache()
         } catch {
-            errorMessage = "Passen kunde inte tas bort: \(error.localizedDescription)"
+            errorMessage = String(localized: "Passen kunde inte tas bort: \(error.localizedDescription)")
             return
-        }
-
-        if earningsViewModel.calendarSync.shouldSynchronize {
-            earningsViewModel.calendarSync.recordSyncSucceeded()
         }
     }
 
@@ -290,6 +312,44 @@ final class ShiftEditorViewModel {
         ) ?? breakStart
     }
 
+    /// The break pickers only edit the time of day. Places that time inside
+    /// the shift, so a 02:00 break on a 22:00-07:00 shift lands on the
+    /// following day.
+    func setBreakStart(timeOf date: Date) {
+        let duration = breakEnd.timeIntervalSince(breakStart)
+        breakStart = place(timeOf: date, onOrAfter: start)
+        if breakEnd <= breakStart {
+            breakEnd = breakStart.addingTimeInterval(max(duration, 0))
+        }
+    }
+
+    func setBreakEnd(timeOf date: Date) {
+        breakEnd = place(timeOf: date, onOrAfter: breakStart)
+    }
+
+    /// Keeps the break's time of day but moves it onto the shift's dates
+    /// whenever the shift start changes.
+    private func alignBreakWithShift() {
+        let duration = max(0, breakEnd.timeIntervalSince(breakStart))
+        let alignedStart = place(timeOf: breakStart, onOrAfter: start)
+        guard alignedStart != breakStart else { return }
+        breakStart = alignedStart
+        breakEnd = alignedStart.addingTimeInterval(duration)
+    }
+
+    /// The first moment at or after `anchor` whose hour and minute match `date`.
+    private func place(timeOf date: Date, onOrAfter anchor: Date) -> Date {
+        let time = calendar.dateComponents([.hour, .minute], from: date)
+        guard let sameDay = calendar.date(
+            bySettingHour: time.hour ?? 0,
+            minute: time.minute ?? 0,
+            second: 0,
+            of: anchor
+        ) else { return date }
+        if sameDay >= anchor { return sameDay }
+        return calendar.date(byAdding: .day, value: 1, to: sameDay) ?? sameDay
+    }
+
     private var snapshot: Snapshot {
         Snapshot(
             start: start,
@@ -301,18 +361,18 @@ final class ShiftEditorViewModel {
         )
     }
 
+    private func applyEditorValues(to shift: Shift) {
+        shift.start = start
+        shift.end = end
+        shift.breakStart = includeBreak ? breakStart : nil
+        shift.breakEnd = includeBreak ? breakEnd : nil
+        shift.breakPaid = includeBreak && breakPaid
+    }
+
     private func closeEditor() {
         isEditorPresented = false
         isDiscardConfirmationPresented = false
         editingShiftID = nil
         originalSnapshot = nil
-    }
-}
-
-private enum CalendarSyncMutationError: LocalizedError {
-    case deleteFailed
-
-    var errorDescription: String? {
-        "En eller flera kalenderhändelser kunde inte tas bort."
     }
 }

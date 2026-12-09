@@ -10,11 +10,11 @@ enum CalendarSyncState: Equatable {
 
     var title: String {
         switch self {
-        case .disconnected: "Inte ansluten"
-        case .denied: "Åtkomst nekad"
-        case .connected: "Ansluten"
-        case .syncing: "Synkar"
-        case .failed: "Synk misslyckades"
+        case .disconnected: String(localized: "Inte ansluten")
+        case .denied: String(localized: "Åtkomst nekad")
+        case .connected: String(localized: "Ansluten")
+        case .syncing: String(localized: "Synkar")
+        case .failed: String(localized: "Synk misslyckades")
         }
     }
 
@@ -29,6 +29,14 @@ enum CalendarSyncState: Equatable {
     }
 }
 
+enum CalendarSyncCoordinatorError: LocalizedError {
+    case busy
+
+    var errorDescription: String? {
+        String(localized: "En kalendersynkning pågår redan. Vänta ett ögonblick och försök igen.")
+    }
+}
+
 @Observable
 @MainActor
 final class CalendarSyncCoordinator {
@@ -37,6 +45,11 @@ final class CalendarSyncCoordinator {
 
     private let calendarService: CalendarProviding
     private let defaults: UserDefaults
+    private var activeSync: Task<Void, Error>?
+    /// Set when a sync is requested while one runs; the running sync then
+    /// does one more pass instead of a second sync being started.
+    private var rerunRequested = false
+    private var scheduledSync: Task<Void, Never>?
     private static let enabledKey = "CalendarSyncEnabled"
 
     init(calendarService: CalendarProviding, defaults: UserDefaults = .standard) {
@@ -86,15 +99,78 @@ final class CalendarSyncCoordinator {
         refreshAuthorizationState()
     }
 
-    func performSync(_ operation: () async throws -> Void) async throws {
+    func setCalendarChangeHandler(_ handler: (@MainActor () -> Void)?) {
+        calendarService.setChangeHandler(handler)
+    }
+
+    // MARK: - Calendar choice
+
+    var selectedCalendarTitle: String? {
+        calendarService.selectedCalendarTitle
+    }
+
+    /// Connected, but several calendars could hold shifts and none is chosen.
+    var needsCalendarChoice: Bool {
+        shouldSynchronize && calendarService.selectedCalendarTitle == nil
+    }
+
+    func availableCalendars() throws -> [CalendarChoice] {
+        try calendarService.availableCalendars()
+    }
+
+    /// Switches calendars; nil creates a new "Arbetspass" calendar. Waits for
+    /// a running sync so the switch cannot land in the middle of one.
+    func selectCalendar(identifier: String?) async throws {
+        await waitUntilIdle()
+        try calendarService.selectCalendar(identifier: identifier)
+    }
+
+    /// Runs `operation` as a sync after `delay`, coalescing bursts of calendar
+    /// change notifications. If a sync is already running it is asked to run
+    /// once more when it finishes, so the latest change is never missed.
+    func requestSync(
+        after delay: Duration = .milliseconds(750),
+        _ operation: @escaping @MainActor () async throws -> Void
+    ) {
+        guard shouldSynchronize else { return }
+        scheduledSync?.cancel()
+        scheduledSync = Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard let self, !Task.isCancelled else { return }
+            if self.activeSync != nil {
+                self.rerunRequested = true
+                return
+            }
+            try? await self.performSync(operation)
+        }
+    }
+
+    func performSync(
+        _ operation: @escaping @MainActor () async throws -> Void
+    ) async throws {
         guard shouldSynchronize else {
             refreshAuthorizationState()
             return
         }
 
+        if let activeSync {
+            try await activeSync.value
+            return
+        }
+
         state = .syncing
+        let task = Task { @MainActor in
+            // Cleared inside the task so anyone awaiting it resumes with the
+            // coordinator already idle.
+            defer { self.activeSync = nil }
+            repeat {
+                self.rerunRequested = false
+                try await operation()
+            } while self.rerunRequested
+        }
+        activeSync = task
         do {
-            try await operation()
+            try await task.value
             state = .connected
         } catch {
             state = .failed(error.localizedDescription)
@@ -102,16 +178,26 @@ final class CalendarSyncCoordinator {
         }
     }
 
-    func recordSyncStarted() {
-        guard shouldSynchronize else { return }
+    /// Suspends until no sync is running. Callers that then mutate the
+    /// calendar without suspending again cannot overlap a sync.
+    func waitUntilIdle() async {
+        while let activeSync {
+            _ = try? await activeSync.value
+        }
+    }
+
+    func performMutation<T>(_ operation: () throws -> T) throws -> T {
+        guard activeSync == nil else {
+            throw CalendarSyncCoordinatorError.busy
+        }
         state = .syncing
-    }
-
-    func recordSyncSucceeded() {
-        refreshAuthorizationState()
-    }
-
-    func recordSyncFailure(_ error: Error) {
-        state = .failed(error.localizedDescription)
+        do {
+            let result = try operation()
+            refreshAuthorizationState()
+            return result
+        } catch {
+            state = .failed(error.localizedDescription)
+            throw error
+        }
     }
 }

@@ -22,6 +22,12 @@ struct TaxRefundView: View {
                 Text("Skatteåterbäring betalas normalt ut året efter inkomståret.")
             }
 
+            if viewModel.usesFallbackTaxRules {
+                Section {
+                    MissingTaxRulesNotice(year: viewModel.selectedIncomeYear)
+                }
+            }
+
             if let forecast = viewModel.forecast {
                 resultSection(forecast)
                 trackedDataSection(forecast)
@@ -67,7 +73,7 @@ struct TaxRefundView: View {
                     .contentTransition(.numericText())
                     .privacySensitive()
 
-                Label(forecast.confidence.rawValue, systemImage: "gauge.with.dots.needle.33percent")
+                Label(forecast.confidence.title, systemImage: "gauge.with.dots.needle.33percent")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -82,7 +88,7 @@ struct TaxRefundView: View {
 
     private func trackedDataSection(_ forecast: TaxRefundForecast) -> some View {
         Section("Spårade data") {
-            LabeledContent("Månader med pass", value: "\(forecast.trackedMonthCount) av 12")
+            LabeledContent("Månader med pass", value: String(localized: "\(forecast.trackedMonthCount) av 12"))
             LabeledContent("Bruttolön") {
                 Text(SwedishMarket.currencyWithOre(forecast.earnings.grossPay))
                     .privacySensitive()
@@ -105,8 +111,8 @@ struct TaxRefundView: View {
     private func payoutSection(_ forecast: TaxRefundForecast) -> some View {
         let payoutYear = forecast.incomeYear + 1
         return Section {
-            LabeledContent("Tidigaste period", value: payoutYear == 2026 ? "7-10 april 2026" : "April \(payoutYear)")
-            LabeledContent("Normal period", value: payoutYear == 2026 ? "9-12 juni 2026" : "Juni \(payoutYear)")
+            LabeledContent("Tidigaste period", value: payoutYear == 2026 ? String(localized: "7-10 april 2026") : String(localized: "April \(String(payoutYear))"))
+            LabeledContent("Normal period", value: payoutYear == 2026 ? String(localized: "9-12 juni 2026") : String(localized: "Juni \(String(payoutYear))"))
         } header: {
             Text("Möjlig utbetalning")
         } footer: {
@@ -117,8 +123,8 @@ struct TaxRefundView: View {
     private var assumptionsSection: some View {
         Section {
             Label("Endast pass sparade i LiveTracker ingår.", systemImage: "calendar")
-            Label("Dragen skatt uppskattas från appens löneavdrag på 30 %.", systemImage: "percent")
-            Label("Slutlig skatt använder Skatteverket-liknande löneregler med 32-36 % kombinerad lokal skatt.", systemImage: "building.columns")
+            Label("Dragen skatt uppskattas från skatteinställningen i respektive löneperiod.", systemImage: "percent")
+            Label("Slutlig skatt använder Skatteverkets regler för året med 32-36 % kombinerad lokal skatt.", systemImage: "building.columns")
             Label("Ålder, kommun, kyrkotillhörighet, andra arbetsgivare, förmåner, avdrag och kapitalinkomster ingår inte.", systemImage: "exclamationmark.circle")
         } header: {
             Text("Antaganden")
@@ -127,12 +133,12 @@ struct TaxRefundView: View {
 
     private func balanceRange(_ range: ClosedRange<Decimal>) -> String {
         if range.upperBound < 0 {
-            return "\(currency(-range.upperBound))-\(currency(-range.lowerBound)) i kvarskatt"
+            return String(localized: "\(currency(-range.upperBound))-\(currency(-range.lowerBound)) i kvarskatt")
         }
         if range.lowerBound >= 0 {
             return "\(currency(range.lowerBound))-\(currency(range.upperBound))"
         }
-        return "Mellan kvarskatt och \(currency(range.upperBound)) tillbaka"
+        return String(localized: "Mellan kvarskatt och \(currency(range.upperBound)) tillbaka")
     }
 
     private func currencyRange(_ range: ClosedRange<Decimal>) -> String {
@@ -141,5 +147,25 @@ struct TaxRefundView: View {
 
     private func currency(_ amount: Decimal) -> String {
         SwedishMarket.currency(amount)
+    }
+}
+
+/// Shown when a year's tax figures are not in the app yet, so estimates fall
+/// back to the nearest year that has them.
+struct MissingTaxRulesNotice: View {
+    let year: Int
+
+    var body: some View {
+        Label {
+            Text("Skattereglerna för \(String(year)) finns inte i appen ännu. Beräkningen använder \(String(fallbackYear)) års regler tills appen uppdateras.")
+        } icon: {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(.orange)
+        }
+        .font(.subheadline)
+    }
+
+    private var fallbackYear: Int {
+        min(max(year, SwedishIncomeTax.supportedYears.lowerBound), SwedishIncomeTax.supportedYears.upperBound)
     }
 }

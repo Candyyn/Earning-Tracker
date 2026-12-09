@@ -48,6 +48,38 @@ struct UXWorkflowTests {
         #expect(setting.holidayRateB > setting.holidayRateA)
     }
 
+    @Test func customTaxAndVacationRatesRecalculateAndCopyToNewPeriod() throws {
+        let viewModel = SettingsViewModel(defaults: makeDefaults())
+        let id = try #require(viewModel.settings.first?.id)
+        viewModel.updateHourlyRate(for: id, to: 200)
+        viewModel.updateTaxMode(for: id, to: .flat)
+        viewModel.updateTaxRate(for: id, to: .exact("0.25"))
+        viewModel.updateVacationBonusRate(for: id, to: .exact("0.12"))
+
+        let setting = try #require(viewModel.settings.first)
+        #expect(setting.dayRate == 168)
+
+        let referenceDate = try #require(calendar.date(from: DateComponents(year: 2026, month: 6, day: 15)))
+        let newID = try #require(viewModel.createPayPeriod(referenceDate: referenceDate, calendar: calendar))
+        let newPeriod = try #require(viewModel.settings.first(where: { $0.id == newID }))
+        #expect(newPeriod.taxMode == .flat)
+        #expect(newPeriod.taxRate == .exact("0.25"))
+        #expect(newPeriod.vacationBonusRate == .exact("0.12"))
+    }
+
+    @Test func unreadablePaySettingsAreBackedUpBeforeDefaultsOverwriteThem() throws {
+        let defaults = makeDefaults()
+        let corrupt = Data("not json".utf8)
+        defaults.set(corrupt, forKey: "PaySettings")
+
+        let viewModel = SettingsViewModel(defaults: defaults)
+        #expect(viewModel.persistenceError != nil)
+        let id = try #require(viewModel.settings.first?.id)
+        viewModel.updateHourlyRate(for: id, to: 150)
+
+        #expect(defaults.data(forKey: SettingsViewModel.unreadableBackupKey) == corrupt)
+    }
+
     @Test func calendarSyncRequiresExplicitOptIn() async throws {
         let service = MockCalendarService()
         let coordinator = CalendarSyncCoordinator(calendarService: service, defaults: makeDefaults())
@@ -140,13 +172,16 @@ struct UXWorkflowTests {
             now: { now }
         )
         editor.edit(shift)
+        let originalEnd = shift.end
         editor.end = editor.end.addingTimeInterval(60 * 60)
         dependencies.calendarService.saveError = CalendarTestError.saveFailed
 
-        editor.save(allShifts: [shift])
+        await editor.save()
 
         #expect(shift.calendarEventId == "existing-event")
+        #expect(shift.end == originalEnd)
         #expect(editor.errorMessage != nil)
+        #expect(editor.isEditorPresented)
     }
 
     @Test func calendarSyncMatchesCrossBoundaryShiftByStableIdentifier() async throws {
@@ -156,7 +191,7 @@ struct UXWorkflowTests {
         let shiftStart = try #require(calendar.date(byAdding: .hour, value: -2, to: intervalStart))
         let shiftEnd = try #require(calendar.date(byAdding: .hour, value: 6, to: intervalStart))
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
-        let container = try ModelContainer(for: Shift.self, configurations: configuration)
+        let container = try ModelContainer(for: Shift.self, PayPeriodRecord.self, configurations: configuration)
         let existing = Shift(
             start: shiftStart,
             end: shiftEnd,
@@ -174,7 +209,8 @@ struct UXWorkflowTests {
             breakEnd: nil,
             breakPaid: false,
             calendarEventID: "new-event",
-            syncIdentifier: "eventkit:stable"
+            syncIdentifier: "eventkit:stable",
+            revision: "revision-2"
         )
         let record = ShiftSyncRecord(
             calendarShift: fetched,
@@ -192,14 +228,155 @@ struct UXWorkflowTests {
         #expect(shifts.count == 1)
         #expect(shifts[0].id == existing.id)
         #expect(shifts[0].calendarEventId == "new-event")
+        #expect(shifts[0].calendarRevision == "revision-2")
+    }
+
+    @Test func calendarAbsenceRequiresTheGracePeriodBeforeDeletion() async throws {
+        let start = try #require(calendar.date(
+            from: DateComponents(year: 2026, month: 6, day: 1)
+        ))
+        let end = try #require(calendar.date(byAdding: .month, value: 1, to: start))
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(for: Shift.self, PayPeriodRecord.self, configurations: configuration)
+        let existing = Shift(
+            start: start.addingTimeInterval(3600),
+            end: start.addingTimeInterval(8 * 3600),
+            calendarEventId: "calendar-event",
+            calendarSyncIdentifier: "livetracker:missing"
+        )
+        container.mainContext.insert(existing)
+        try container.mainContext.save()
+        let actor = ShiftSyncActor(modelContainer: container)
+
+        try await actor.syncCalendarShifts([], from: start, to: end, observedAt: start)
+
+        var shifts = try container.mainContext.fetch(FetchDescriptor<Shift>())
+        #expect(shifts.count == 1)
+        #expect(shifts[0].calendarMissingSince == start)
+
+        // Still missing a few minutes later: an iCloud refresh may be in progress.
+        try await actor.syncCalendarShifts(
+            [],
+            from: start,
+            to: end,
+            observedAt: start.addingTimeInterval(5 * 60)
+        )
+        shifts = try container.mainContext.fetch(FetchDescriptor<Shift>())
+        #expect(shifts.count == 1)
+
+        try await actor.syncCalendarShifts(
+            [],
+            from: start,
+            to: end,
+            observedAt: start.addingTimeInterval(ShiftSyncActor.missingGracePeriod)
+        )
+
+        shifts = try container.mainContext.fetch(FetchDescriptor<Shift>())
+        #expect(shifts.isEmpty)
+    }
+
+    @Test func synchronizationPullsICloudBeforeUploadingLocalDrafts() async throws {
+        let now = try #require(calendar.date(
+            from: DateComponents(year: 2026, month: 6, day: 15, hour: 9)
+        ))
+        let dependencies = try makeDependencies(now: now)
+        let draft = Shift(start: now, end: now.addingTimeInterval(8 * 3600))
+        try dependencies.viewModel.shiftRepository.insert(draft)
+
+        try await dependencies.viewModel.connectCalendar()
+
+        #expect(dependencies.calendarService.operationLog == ["fetch", "save"])
+        #expect(draft.calendarEventId != nil)
+    }
+
+    @Test func breakTimesStayInsideOvernightAndMovedShifts() throws {
+        let now = try #require(calendar.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 9)))
+        let dependencies = try makeDependencies(now: now)
+        let editor = ShiftEditorViewModel(
+            earningsViewModel: dependencies.viewModel,
+            calendar: calendar,
+            now: { now }
+        )
+        editor.presentNewShift()
+        editor.applyPreset(startHour: 22, endHour: 7, breakStartHour: nil, breakEndHour: nil)
+        editor.includeBreak = true
+
+        // The picker hands back 02:00 on whatever day it last showed.
+        let twoAM = try #require(calendar.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 2)))
+        let threeAM = try #require(calendar.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 3)))
+        editor.setBreakStart(timeOf: twoAM)
+        editor.setBreakEnd(timeOf: threeAM)
+
+        #expect(editor.isValid)
+        #expect(editor.breakStart == editor.start.addingTimeInterval(4 * 3600))
+        #expect(editor.breakEnd == editor.start.addingTimeInterval(5 * 3600))
+
+        // Moving the whole shift a day later carries the break along.
+        editor.start = editor.start.addingTimeInterval(24 * 3600)
+        editor.end = editor.end.addingTimeInterval(24 * 3600)
+        #expect(editor.isValid)
+        #expect(editor.breakStart == editor.start.addingTimeInterval(4 * 3600))
+    }
+
+    @Test func savingDuringARunningSyncWaitsInsteadOfFailing() async throws {
+        let now = try #require(calendar.date(
+            from: DateComponents(year: 2026, month: 6, day: 15, hour: 9)
+        ))
+        let dependencies = try makeDependencies(now: now)
+        let coordinator = dependencies.viewModel.calendarSync
+        try await coordinator.connect()
+        let editor = ShiftEditorViewModel(
+            earningsViewModel: dependencies.viewModel,
+            calendar: calendar,
+            now: { now }
+        )
+        editor.presentNewShift()
+
+        let sync = Task {
+            try await coordinator.performSync {
+                try await Task.sleep(for: .milliseconds(200))
+            }
+        }
+        await Task.yield()
+        await editor.save()
+        try await sync.value
+
+        #expect(editor.errorMessage == nil)
+        #expect(dependencies.calendarService.saveCallCount == 1)
+        #expect(!editor.isEditorPresented)
+    }
+
+    @Test func newlyCreatedCalendarReuploadsLinkedShiftsInsteadOfDeletingThem() async throws {
+        let now = try #require(calendar.date(
+            from: DateComponents(year: 2026, month: 6, day: 15, hour: 9)
+        ))
+        let dependencies = try makeDependencies(now: now)
+        let linked = Shift(
+            start: now,
+            end: now.addingTimeInterval(8 * 3600),
+            calendarEventId: "event-in-old-calendar",
+            calendarSyncIdentifier: "livetracker:old"
+        )
+        try dependencies.viewModel.shiftRepository.insert(linked)
+        dependencies.calendarService.calendarChanged = true
+
+        try await dependencies.viewModel.connectCalendar()
+
+        let shifts = try dependencies.container.mainContext.fetch(FetchDescriptor<Shift>())
+        #expect(shifts.count == 1)
+        #expect(shifts[0].calendarEventId == "mock-event-\(linked.id.uuidString)")
+        #expect(shifts[0].calendarMissingSince == nil)
+        #expect(!dependencies.calendarService.calendarChanged)
+        #expect(dependencies.calendarService.operationLog == ["fetch", "save"])
     }
 
     private func makeDependencies(now: Date) throws -> (
         viewModel: EarningsViewModel,
-        calendarService: MockCalendarService
+        calendarService: MockCalendarService,
+        container: ModelContainer
     ) {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
-        let container = try ModelContainer(for: Shift.self, configurations: configuration)
+        let container = try ModelContainer(for: Shift.self, PayPeriodRecord.self, configurations: configuration)
         let calendarService = MockCalendarService()
         let defaults = makeDefaults()
         let settings = SettingsViewModel(defaults: defaults)
@@ -225,7 +402,8 @@ struct UXWorkflowTests {
             calculator: calculator,
             calendarSync: coordinator
         )
-        return (viewModel, calendarService)
+        // ModelContext does not retain its container; keep it alive for the test.
+        return (viewModel, calendarService, container)
     }
 
     private func makeDefaults() -> UserDefaults {

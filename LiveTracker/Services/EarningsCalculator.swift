@@ -150,6 +150,29 @@ final class EarningsCalculator: EarningsCalculating {
         return [WorkSegment(start: shift.start, end: effectiveEnd)]
     }
 
+    /// Earnings for the part of a shift worked before `workedUntil` that falls
+    /// inside `interval`. Hours count toward the month they were worked in,
+    /// so a night shift crossing into a new month is split between them.
+    func breakdown(
+        for shift: Shift,
+        workedUntil: Date,
+        within interval: DateInterval?,
+        calendar: Calendar,
+        paySettingsProvider: (Date) -> PaySettings?
+    ) -> EarningsBreakdown {
+        workSegments(for: shift, workedUntil: workedUntil).reduce(into: EarningsBreakdown()) { total, segment in
+            let start = interval.map { max(segment.start, $0.start) } ?? segment.start
+            let end = interval.map { min(segment.end, $0.end) } ?? segment.end
+            guard start < end else { return }
+            total += breakdownForSegment(
+                from: start,
+                to: end,
+                calendar: calendar,
+                paySettingsProvider: paySettingsProvider
+            )
+        }
+    }
+
     func nextRateBoundary(after date: Date, calendar: Calendar) -> Date {
         let year = calendar.component(.year, from: date)
         let holidays = holidayService.cachedHolidays(for: year, calendar: calendar)
@@ -197,11 +220,15 @@ final class EarningsCalculator: EarningsCalculating {
         var currentTime = start
 
         while currentTime < end {
-            let boundary = nextRateBoundary(after: currentTime, calendar: calendar)
-            let segmentEnd = min(end, boundary)
+            let settings = paySettingsProvider(currentTime)
+            var segmentEnd = min(end, nextRateBoundary(after: currentTime, calendar: calendar))
+            // A new pay period (e.g. a raise) can start mid-shift.
+            if let periodEnd = settings?.endRange, periodEnd > currentTime {
+                segmentEnd = min(segmentEnd, periodEnd)
+            }
             let hours = segmentEnd.timeIntervalSince(currentTime) / 3600
 
-            if let settings = paySettingsProvider(currentTime) {
+            if let settings {
                 let type = currentType(for: currentTime, calendar: calendar)
                 let rate = settings.rateBreakdown(for: type)
                 result.grossPay += rate.grossPay.multiplied(by: hours)
@@ -215,11 +242,11 @@ final class EarningsCalculator: EarningsCalculating {
         return result
     }
     
-    func earningsForShift(from start: Date, to end: Date, calendar: Calendar = .current, paySettingsProvider: (Date) -> PaySettings?) -> Decimal {
+    func earningsForShift(from start: Date, to end: Date, calendar: Calendar = SwedishMarket.calendar, paySettingsProvider: (Date) -> PaySettings?) -> Decimal {
         earningsForSegment(from: start, to: end, calendar: calendar, paySettingsProvider: paySettingsProvider)
     }
 
-    func hourlyRate(for date: Date, calendar: Calendar = .current, paySettingsProvider: (Date) -> PaySettings?) -> Decimal {
+    func hourlyRate(for date: Date, calendar: Calendar = SwedishMarket.calendar, paySettingsProvider: (Date) -> PaySettings?) -> Decimal {
         guard let selectedPay = paySettingsProvider(date) else { return 0 }
 
         let year = calendar.component(.year, from: date)
@@ -241,7 +268,7 @@ final class EarningsCalculator: EarningsCalculating {
         }
     }
     
-    func currentType(for date: Date, calendar: Calendar = .current) -> ShiftType {
+    func currentType(for date: Date, calendar: Calendar = SwedishMarket.calendar) -> ShiftType {
         let year = calendar.component(.year, from: date)
         let holidays = holidayDates(around: year, calendar: calendar)
         return schedule.shiftType(for: date, calendar: calendar, holidays: holidays)

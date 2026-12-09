@@ -85,7 +85,7 @@ struct HolidayDates {
         (tierARanges + tierBRanges).flatMap { [$0.start, $0.end] }
     }
 
-    static func easterSunday(year: Int, calendar: Calendar = .current) -> Date {
+    static func easterSunday(year: Int, calendar: Calendar = SwedishMarket.calendar) -> Date {
         let a = year % 19
         let b = year / 100
         let c = year % 100

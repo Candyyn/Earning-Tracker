@@ -1,10 +1,18 @@
 import Foundation
 
 struct TaxRefundForecast: Equatable, Sendable {
-    enum Confidence: String, Sendable {
-        case low = "Låg säkerhet"
-        case medium = "Medelhög säkerhet"
-        case high = "Högre säkerhet"
+    enum Confidence: Sendable {
+        case low
+        case medium
+        case high
+
+        var title: String {
+            switch self {
+            case .low: String(localized: "Låg säkerhet")
+            case .medium: String(localized: "Medelhög säkerhet")
+            case .high: String(localized: "Högre säkerhet")
+            }
+        }
     }
 
     let incomeYear: Int
@@ -27,7 +35,6 @@ struct TaxRefundForecast: Equatable, Sendable {
 }
 
 struct TaxRefundCalculator: Sendable {
-    static let supportedIncomeYears = [2026, 2025]
 
     private let localTaxRateRange: ClosedRange<Decimal> = 0.32...0.36
 
@@ -60,10 +67,37 @@ struct TaxRefundCalculator: Sendable {
         )
     }
 
+    /// `combinedLocalTaxRate` includes the burial and faith fee, as the
+    /// published "total kommunalskatt" figures usually do.
     func estimatedAnnualTax(
         for grossEmploymentIncome: Decimal,
         incomeYear: Int,
-        combinedLocalTaxRate: Decimal = 0.34
+        combinedLocalTaxRate: Decimal = .exact("0.34")
+    ) -> Decimal {
+        let burialAndFaithRate = SwedishIncomeTaxRules.rules(for: incomeYear).burialAndFaithFeeRate
+        return SwedishIncomeTax.annualTax(
+            grossEmploymentIncome: grossEmploymentIncome,
+            incomeYear: incomeYear,
+            municipalTaxRate: max(0, combinedLocalTaxRate - burialAndFaithRate)
+        )
+    }
+}
+
+/// Swedish tax on employment income for someone under 66 with no other
+/// income, which is what Skatteverket's withholding tables (column 1) assume.
+enum SwedishIncomeTax {
+    static let supportedYears = 2025...2026
+
+    static func hasRules(for incomeYear: Int) -> Bool {
+        supportedYears.contains(incomeYear)
+    }
+
+    /// Final annual tax. `municipalTaxRate` is the municipal plus regional
+    /// rate shown on the tax decision, excluding burial and church fees.
+    static func annualTax(
+        grossEmploymentIncome: Decimal,
+        incomeYear: Int,
+        municipalTaxRate: Decimal
     ) -> Decimal {
         let rules = SwedishIncomeTaxRules.rules(for: incomeYear)
         let annualIncome = max(0, grossEmploymentIncome).roundedDownToHundred()
@@ -76,7 +110,7 @@ struct TaxRefundCalculator: Sendable {
         }
 
         let burialAndFaithRate = rules.burialAndFaithFeeRate
-        let municipalTaxRate = max(0, combinedLocalTaxRate - burialAndFaithRate)
+        let municipalTaxRate = max(0, municipalTaxRate)
         let municipalTax = (taxableEarnedIncome * municipalTaxRate).roundedDownToWholeKrona()
         let burialAndFaithFee = (taxableEarnedIncome * burialAndFaithRate).roundedDownToWholeKrona()
         let stateTax = rules.stateIncomeTax(for: taxableEarnedIncome)
@@ -103,9 +137,26 @@ struct TaxRefundCalculator: Sendable {
         let reductions = pensionReduction + workReduction + earnedIncomeReduction
         return max(0, taxBeforeReductions - reductions).roundedDownToWholeKrona()
     }
+
+    /// Share of a monthly salary withheld by the tax tables, derived the same
+    /// way the tables are: the annual tax on twelve such months.
+    static func withholdingRate(
+        monthlyTaxableIncome: Decimal,
+        incomeYear: Int,
+        municipalTaxRate: Decimal
+    ) -> Decimal {
+        let annualIncome = monthlyTaxableIncome * 12
+        guard annualIncome > 0 else { return 0 }
+        let tax = annualTax(
+            grossEmploymentIncome: annualIncome,
+            incomeYear: incomeYear,
+            municipalTaxRate: municipalTaxRate
+        )
+        return (tax / annualIncome).clamped(to: 0...1)
+    }
 }
 
-private struct SwedishIncomeTaxRules: Sendable {
+struct SwedishIncomeTaxRules: Sendable {
     let priceBaseAmount: Decimal
     let incomeBaseAmount: Decimal
     let stateTaxThreshold: Decimal
@@ -113,17 +164,19 @@ private struct SwedishIncomeTaxRules: Sendable {
     let workReductionCapMultiplier: Decimal
     let publicServiceFeeCapMultiplier: Decimal
 
-    let burialAndFaithFeeRate: Decimal = 0.0116
+    let burialAndFaithFeeRate: Decimal = .exact("0.0116")
 
+    /// Years without published figures reuse the nearest known year; callers
+    /// warn about that through `SwedishIncomeTax.hasRules(for:)`.
     static func rules(for incomeYear: Int) -> Self {
         if incomeYear >= 2026 {
             return Self(
                 priceBaseAmount: 59_200,
                 incomeBaseAmount: 83_400,
                 stateTaxThreshold: 643_000,
-                workReductionUpperSlope: 0.251,
-                workReductionCapMultiplier: 3.027,
-                publicServiceFeeCapMultiplier: 1.42
+                workReductionUpperSlope: .exact("0.251"),
+                workReductionCapMultiplier: .exact("3.027"),
+                publicServiceFeeCapMultiplier: .exact("1.42")
             )
         }
 
@@ -131,24 +184,24 @@ private struct SwedishIncomeTaxRules: Sendable {
             priceBaseAmount: 58_800,
             incomeBaseAmount: 80_600,
             stateTaxThreshold: 625_800,
-            workReductionUpperSlope: 0.199,
-            workReductionCapMultiplier: 2.776,
-            publicServiceFeeCapMultiplier: 1.55
+            workReductionUpperSlope: .exact("0.199"),
+            workReductionCapMultiplier: .exact("2.776"),
+            publicServiceFeeCapMultiplier: .exact("1.55")
         )
     }
 
     func generalDeduction(for annualIncome: Decimal) -> Decimal {
         let rawDeduction: Decimal
-        if annualIncome <= priceBaseAmount * 0.99 {
-            rawDeduction = priceBaseAmount * 0.423
-        } else if annualIncome <= priceBaseAmount * 2.72 {
-            rawDeduction = priceBaseAmount * 0.423 + (annualIncome - priceBaseAmount * 0.99) * 0.20
-        } else if annualIncome <= priceBaseAmount * 3.11 {
-            rawDeduction = priceBaseAmount * 0.77
-        } else if annualIncome <= priceBaseAmount * 7.88 {
-            rawDeduction = priceBaseAmount * 0.77 - (annualIncome - priceBaseAmount * 3.11) * 0.10
+        if annualIncome <= priceBaseAmount * .exact("0.99") {
+            rawDeduction = priceBaseAmount * .exact("0.423")
+        } else if annualIncome <= priceBaseAmount * .exact("2.72") {
+            rawDeduction = priceBaseAmount * .exact("0.423") + (annualIncome - priceBaseAmount * .exact("0.99")) * .exact("0.20")
+        } else if annualIncome <= priceBaseAmount * .exact("3.11") {
+            rawDeduction = priceBaseAmount * .exact("0.77")
+        } else if annualIncome <= priceBaseAmount * .exact("7.88") {
+            rawDeduction = priceBaseAmount * .exact("0.77") - (annualIncome - priceBaseAmount * .exact("3.11")) * .exact("0.10")
         } else {
-            rawDeduction = priceBaseAmount * 0.293
+            rawDeduction = priceBaseAmount * .exact("0.293")
         }
 
         return min(annualIncome, rawDeduction.roundedUpToHundred())
@@ -156,14 +209,14 @@ private struct SwedishIncomeTaxRules: Sendable {
 
     func stateIncomeTax(for taxableEarnedIncome: Decimal) -> Decimal {
         guard taxableEarnedIncome > stateTaxThreshold else { return 0 }
-        return ((taxableEarnedIncome - stateTaxThreshold) * 0.20).roundedDownToWholeKrona()
+        return ((taxableEarnedIncome - stateTaxThreshold) * .exact("0.20")).roundedDownToWholeKrona()
     }
 
     func generalPensionFee(for annualIncome: Decimal) -> Decimal {
-        guard annualIncome >= priceBaseAmount * 0.423 else { return 0 }
+        guard annualIncome >= priceBaseAmount * .exact("0.423") else { return 0 }
 
-        let cappedIncome = min(annualIncome, incomeBaseAmount * 8.07)
-        return (cappedIncome * 0.07).roundedToNearestHundredHalfDown()
+        let cappedIncome = min(annualIncome, incomeBaseAmount * .exact("8.07"))
+        return (cappedIncome * .exact("0.07")).roundedToNearestHundredHalfDown()
     }
 
     func workIncomeTaxReduction(
@@ -173,15 +226,15 @@ private struct SwedishIncomeTaxRules: Sendable {
     ) -> Decimal {
         let workIncome = annualIncome.roundedDownToHundred()
         let reductionBase: Decimal
-        if workIncome <= priceBaseAmount * 0.91 {
+        if workIncome <= priceBaseAmount * .exact("0.91") {
             reductionBase = workIncome - generalDeduction
-        } else if workIncome <= priceBaseAmount * 3.24 {
-            reductionBase = priceBaseAmount * 0.91
-                + (workIncome - priceBaseAmount * 0.91) * 0.3874
+        } else if workIncome <= priceBaseAmount * .exact("3.24") {
+            reductionBase = priceBaseAmount * .exact("0.91")
+                + (workIncome - priceBaseAmount * .exact("0.91")) * .exact("0.3874")
                 - generalDeduction
-        } else if workIncome <= priceBaseAmount * 8.08 {
-            reductionBase = priceBaseAmount * 1.813
-                + (workIncome - priceBaseAmount * 3.24) * workReductionUpperSlope
+        } else if workIncome <= priceBaseAmount * .exact("8.08") {
+            reductionBase = priceBaseAmount * .exact("1.813")
+                + (workIncome - priceBaseAmount * .exact("3.24")) * workReductionUpperSlope
                 - generalDeduction
         } else {
             reductionBase = priceBaseAmount * workReductionCapMultiplier - generalDeduction
@@ -194,14 +247,14 @@ private struct SwedishIncomeTaxRules: Sendable {
         if taxableEarnedIncome <= 40_000 {
             return 0
         } else if taxableEarnedIncome <= 240_000 {
-            return ((taxableEarnedIncome - 40_000) * 0.0075).roundedDownToWholeKrona()
+            return ((taxableEarnedIncome - 40_000) * .exact("0.0075")).roundedDownToWholeKrona()
         } else {
             return 1_500
         }
     }
 
     func publicServiceFee(for taxableEarnedIncome: Decimal) -> Decimal {
-        min(taxableEarnedIncome * 0.01, incomeBaseAmount * publicServiceFeeCapMultiplier * 0.01)
+        min(taxableEarnedIncome * .exact("0.01"), incomeBaseAmount * publicServiceFeeCapMultiplier * .exact("0.01"))
             .roundedDownToWholeKrona()
     }
 }

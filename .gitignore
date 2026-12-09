@@ -5,3 +5,7 @@ android/.idea/
 android/.kotlin/
 android/local.properties
 android/**/build/
+.DS_Store
+xcuserdata/
+*.xcresult
+build/

@@ -17,12 +17,12 @@ public enum ShiftType: String, Codable, CaseIterable, Sendable {
     
     public var displayName: String {
         switch self {
-        case .day: return "Dag"
-        case .evening: return "Kväll"
-        case .night: return "Natt"
-        case .weekend: return "Helg"
-        case .holiday: return "Storhelg A"
-        case .holidayMajor: return "Storhelg B"
+        case .day: return String(localized: "Dag")
+        case .evening: return String(localized: "Kväll")
+        case .night: return String(localized: "Natt")
+        case .weekend: return String(localized: "Helg")
+        case .holiday: return String(localized: "Storhelg A")
+        case .holidayMajor: return String(localized: "Storhelg B")
         }
     }
 }

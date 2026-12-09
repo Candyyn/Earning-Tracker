@@ -20,7 +20,7 @@ struct LiveTrackerApp: App {
         do {
             let isUITesting = ProcessInfo.processInfo.arguments.contains("--ui-testing")
             let configuration = ModelConfiguration(isStoredInMemoryOnly: isUITesting)
-            let modelContainer = try ModelContainer(for: Shift.self, configurations: configuration)
+            let modelContainer = try ModelContainer(for: Shift.self, PayPeriodRecord.self, configurations: configuration)
             let defaults: UserDefaults
             if isUITesting {
                 let suiteName = "LiveTracker.UITesting"
@@ -31,6 +31,9 @@ struct LiveTrackerApp: App {
             }
 
             let dependencies = Self.makeDependencies(modelContainer: modelContainer, defaults: defaults)
+            if isUITesting && !ProcessInfo.processInfo.arguments.contains("--ui-testing-onboarding") {
+                dependencies.settingsVM.hasCompletedOnboarding = true
+            }
             if ProcessInfo.processInfo.arguments.contains("--ui-testing-seeded") {
                 try Self.seedUITestData(
                     modelContext: modelContainer.mainContext,
@@ -54,9 +57,12 @@ struct LiveTrackerApp: App {
         modelContainer: ModelContainer,
         defaults: UserDefaults
     ) -> (settingsVM: SettingsViewModel, earningsVM: EarningsViewModel) {
-        let settingsVM = SettingsViewModel(defaults: defaults)
+        let settingsVM = SettingsViewModel(
+            defaults: defaults,
+            store: SwiftDataPaySettingsStore(modelContext: modelContainer.mainContext)
+        )
         let holidayService = HolidayService()
-        let calendarService = CalendarManager()
+        let calendarService = CalendarManager(defaults: defaults)
         let calendarSync = CalendarSyncCoordinator(calendarService: calendarService, defaults: defaults)
         let shiftRepository = ShiftRepository(
             modelContext: modelContainer.mainContext,
@@ -118,14 +124,13 @@ struct LiveTrackerApp: App {
             if let earningsVM = earningsVM, let settings = settings, let container = container {
                 ModernMainView(vm: earningsVM, sm: settings)
                     .modelContainer(container)
-                    .environment(\.locale, SwedishMarket.locale)
                     .environment(\.calendar, SwedishMarket.calendar)
                     .environment(\.timeZone, SwedishMarket.timeZone)
             } else {
                 ContentUnavailableView {
                     Label("Databasfel", systemImage: "exclamationmark.triangle")
                 } description: {
-                    Text("Den lokala databasen kunde inte startas: \(containerError?.localizedDescription ?? "Okänt fel")")
+                    Text("Den lokala databasen kunde inte startas: \(containerError?.localizedDescription ?? String(localized: "Okänt fel"))")
                 }
             }
         }

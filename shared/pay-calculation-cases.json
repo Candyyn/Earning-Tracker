@@ -1,0 +1,72 @@
+{
+  "description": "Pay calculation cases both apps must agree on. Times are local Europe/Stockholm. Settings: standard OB divisors (monthly salary = hourly x 160; / 600 evening, / 400 night, / 300 weekend and holiday A, / 150 holiday B), flat tax. Amounts in SEK, compared to within 0.01.",
+  "settings": {
+    "vacationRate": "0.125",
+    "flatTaxRate": "0.30"
+  },
+  "cases": [
+    {
+      "name": "weekday day shift",
+      "payPeriods": [{ "hourlyRate": "100", "start": "2020-01-01T00:00", "end": "2030-01-01T00:00" }],
+      "shift": { "start": "2026-06-15T08:00", "end": "2026-06-15T17:00" },
+      "expected": { "grossPay": "900", "vacationPay": "112.50", "netPay": "708.75" }
+    },
+    {
+      "name": "unpaid break is not paid",
+      "payPeriods": [{ "hourlyRate": "100", "start": "2020-01-01T00:00", "end": "2030-01-01T00:00" }],
+      "shift": { "start": "2026-06-15T08:00", "end": "2026-06-15T17:00", "breakStart": "2026-06-15T12:00", "breakEnd": "2026-06-15T13:00", "breakPaid": false },
+      "expected": { "grossPay": "800", "vacationPay": "100", "netPay": "630" }
+    },
+    {
+      "name": "paid break is paid",
+      "payPeriods": [{ "hourlyRate": "100", "start": "2020-01-01T00:00", "end": "2030-01-01T00:00" }],
+      "shift": { "start": "2026-06-15T08:00", "end": "2026-06-15T17:00", "breakStart": "2026-06-15T12:00", "breakEnd": "2026-06-15T13:00", "breakPaid": true },
+      "expected": { "grossPay": "900", "vacationPay": "112.50", "netPay": "708.75" }
+    },
+    {
+      "name": "evening into night across midnight",
+      "payPeriods": [{ "hourlyRate": "100", "start": "2020-01-01T00:00", "end": "2030-01-01T00:00" }],
+      "shift": { "start": "2026-06-15T22:00", "end": "2026-06-16T02:00" },
+      "expected": { "grossPay": "533.33", "vacationPay": "66.67", "netPay": "420" }
+    },
+    {
+      "name": "saturday is weekend",
+      "payPeriods": [{ "hourlyRate": "100", "start": "2020-01-01T00:00", "end": "2030-01-01T00:00" }],
+      "shift": { "start": "2026-06-13T08:00", "end": "2026-06-13T12:00" },
+      "expected": { "grossPay": "613.33", "vacationPay": "76.67", "netPay": "483" }
+    },
+    {
+      "name": "epiphany holiday A starts at 07:00",
+      "payPeriods": [{ "hourlyRate": "100", "start": "2020-01-01T00:00", "end": "2030-01-01T00:00" }],
+      "shift": { "start": "2026-01-06T06:00", "end": "2026-01-06T08:00" },
+      "expected": { "grossPay": "293.33", "vacationPay": "36.67", "netPay": "231" }
+    },
+    {
+      "name": "christmas eve holiday B starts at 07:00",
+      "payPeriods": [{ "hourlyRate": "100", "start": "2020-01-01T00:00", "end": "2030-01-01T00:00" }],
+      "shift": { "start": "2026-12-24T06:00", "end": "2026-12-24T08:00" },
+      "expected": { "grossPay": "346.67", "vacationPay": "43.33", "netPay": "273" }
+    },
+    {
+      "name": "spring DST night is one real hour",
+      "payPeriods": [{ "hourlyRate": "100", "start": "2020-01-01T00:00", "end": "2030-01-01T00:00" }],
+      "shift": { "start": "2026-03-29T01:30", "end": "2026-03-29T03:30" },
+      "expected": { "grossPay": "153.33", "vacationPay": "19.17", "netPay": "120.75" }
+    },
+    {
+      "name": "autumn DST night is three real hours",
+      "payPeriods": [{ "hourlyRate": "100", "start": "2020-01-01T00:00", "end": "2030-01-01T00:00" }],
+      "shift": { "start": "2026-10-25T01:30", "end": "2026-10-25T03:30" },
+      "expected": { "grossPay": "460", "vacationPay": "57.50", "netPay": "362.25" }
+    },
+    {
+      "name": "shift split at pay period boundary",
+      "payPeriods": [
+        { "hourlyRate": "100", "start": "2026-06-01T00:00", "end": "2026-06-15T12:00" },
+        { "hourlyRate": "200", "start": "2026-06-15T12:00", "end": "2026-07-01T00:00" }
+      ],
+      "shift": { "start": "2026-06-15T11:00", "end": "2026-06-15T13:00" },
+      "expected": { "grossPay": "300", "vacationPay": "37.50", "netPay": "236.25" }
+    }
+  ]
+}

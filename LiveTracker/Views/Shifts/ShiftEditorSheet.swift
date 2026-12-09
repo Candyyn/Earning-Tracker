@@ -3,7 +3,6 @@ import SwiftUI
 
 struct ShiftEditorSheet: View {
     @Bindable var editor: ShiftEditorViewModel
-    let allShifts: [Shift]
 
     var body: some View {
         NavigationStack {
@@ -29,8 +28,14 @@ struct ShiftEditorSheet: View {
                 Section {
                     Toggle("Inkludera rast", isOn: $editor.includeBreak.animation())
                     if editor.includeBreak {
-                        DatePicker("Börjar", selection: $editor.breakStart, displayedComponents: [.hourAndMinute])
-                        DatePicker("Slutar", selection: $editor.breakEnd, displayedComponents: [.hourAndMinute])
+                        DatePicker("Börjar", selection: Binding(
+                            get: { editor.breakStart },
+                            set: { editor.setBreakStart(timeOf: $0) }
+                        ), displayedComponents: [.hourAndMinute])
+                        DatePicker("Slutar", selection: Binding(
+                            get: { editor.breakEnd },
+                            set: { editor.setBreakEnd(timeOf: $0) }
+                        ), displayedComponents: [.hourAndMinute])
                         Toggle("Betald rast", isOn: $editor.breakPaid)
                     }
                 } header: {
@@ -54,8 +59,10 @@ struct ShiftEditorSheet: View {
                     Button("Avbryt") { editor.requestDismissal() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(editor.isEditing ? "Spara" : "Lägg till") { editor.save(allShifts: allShifts) }
-                        .disabled(!editor.isValid)
+                    Button(editor.isEditing ? "Spara" : "Lägg till") {
+                        Task { await editor.save() }
+                    }
+                        .disabled(!editor.isValid || editor.isSaving)
                         .accessibilityIdentifier("shiftEditor.save")
                 }
             }

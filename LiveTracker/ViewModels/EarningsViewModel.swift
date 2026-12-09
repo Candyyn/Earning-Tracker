@@ -14,6 +14,7 @@ final class EarningsViewModel {
     var currentEarnings: Decimal { trackerService.currentEarnings }
     var currentlyHourly: Decimal { trackerService.currentlyHourly }
     var currentShiftType: ShiftType { trackerService.currentShiftType }
+    var isWorking: Bool { trackerService.isWorking }
     var currentMonthShifts: [Shift] { shiftRepository.currentMonthShifts }
     var errorMessage: String?
 
@@ -34,6 +35,9 @@ final class EarningsViewModel {
         self.calculator = calculator
         self.calendarSync = calendarSync
         self.legacyDefaults = legacyDefaults
+        calendarSync.setCalendarChangeHandler { [weak self] in
+            self?.scheduleCalendarRefresh()
+        }
     }
     
     var modelContext: ModelContext {
@@ -49,7 +53,7 @@ final class EarningsViewModel {
                 try migrateUserDefaultsToSwiftDataIfNeeded()
                 try refreshShifts()
             } catch {
-                errorMessage = "Dina sparade pass kunde inte läsas: \(error.localizedDescription)"
+                errorMessage = String(localized: "Dina sparade pass kunde inte läsas: \(error.localizedDescription)")
             }
         }
         trackerService.startTimer()
@@ -91,8 +95,8 @@ final class EarningsViewModel {
         trackerService.invalidateCache()
     }
     
-    func importCalendarShifts() async throws {
-        try await shiftRepository.importCalendarShifts()
+    func importCalendarShifts(referenceDate: Date = .now) async throws {
+        try await shiftRepository.importCalendarShifts(referenceDate: referenceDate)
         trackerService.invalidateCache()
     }
 
@@ -101,11 +105,34 @@ final class EarningsViewModel {
         try await synchronizeCalendarIfEnabled()
     }
 
-    func synchronizeCalendarIfEnabled() async throws {
+    func synchronizeCalendarIfEnabled(referenceDate: Date = .now) async throws {
         try await calendarSync.performSync { [self] in
-            try shiftRepository.exportUnsyncedCalendarShifts()
-            try await importCalendarShifts()
+            try await synchronizeOnce(referenceDate: referenceDate)
         }
+    }
+
+    private func synchronizeOnce(referenceDate: Date) async throws {
+        // iCloud is read first. Local-only records are drafts and may be
+        // appended only after the authoritative snapshot has been applied.
+        try await importCalendarShifts(referenceDate: referenceDate)
+        let exported = try shiftRepository.exportUnsyncedCalendarShifts(
+            referenceDate: referenceDate
+        )
+        if exported > 0 {
+            trackerService.invalidateCache()
+        }
+    }
+
+    private func scheduleCalendarRefresh() {
+        calendarSync.requestSync { [weak self] in
+            try await self?.synchronizeOnce(referenceDate: .now)
+        }
+    }
+
+    /// Switches the shifts calendar and syncs with it straight away.
+    func selectCalendar(identifier: String?) async throws {
+        try await calendarSync.selectCalendar(identifier: identifier)
+        try await synchronizeCalendarIfEnabled()
     }
 
     func shifts(from start: Date, to end: Date) throws -> [Shift] {
@@ -119,47 +146,53 @@ final class EarningsViewModel {
     // MARK: - Proxies for UI
     
     func hourlyRate(for date: Date) -> Decimal {
-        calculator.hourlyRate(for: date, calendar: .current) { [weak self] d in
+        calculator.hourlyRate(for: date, calendar: SwedishMarket.calendar) { [weak self] d in
             self?.settingsVM.paySettings(for: d)
         }
     }
     
     func currentType(for date: Date) -> ShiftType {
-        calculator.currentType(for: date, calendar: .current)
+        calculator.currentType(for: date, calendar: SwedishMarket.calendar)
     }
     
     func earningsForFullShift(_ shift: Shift) -> Decimal {
         let paySettingsProvider: (Date) -> PaySettings? = { [weak self] date in
             self?.settingsVM.paySettings(for: date)
         }
-        return calculator.earningsForFullShift(shift, calendar: .current, paySettingsProvider: paySettingsProvider)
+        return calculator.earningsForFullShift(shift, calendar: SwedishMarket.calendar, paySettingsProvider: paySettingsProvider)
     }
     
     // MARK: - Shift Month Stats
     
-    func totalEarningsForShifts(_ shifts: [Shift]) -> Decimal {
+    /// Net earnings of `shifts`, counting only hours inside `interval` when given.
+    func totalEarningsForShifts(_ shifts: [Shift], within interval: DateInterval? = nil) -> Decimal {
         let paySettingsProvider: (Date) -> PaySettings? = { [weak self] date in
             self?.settingsVM.paySettings(for: date)
         }
         
         return shifts.reduce(0) { total, shift in
-            let segments = calculator.workSegments(for: shift, workedUntil: shift.end)
-            return total + segments.reduce(0) {
-                $0 + calculator.earningsForShift(from: $1.start, to: $1.end, calendar: .current, paySettingsProvider: paySettingsProvider)
-            }
+            total + calculator.breakdown(
+                for: shift,
+                workedUntil: shift.end,
+                within: interval,
+                calendar: SwedishMarket.calendar,
+                paySettingsProvider: paySettingsProvider
+            ).netPay
         }
     }
 
-    func workedHoursByType(for shifts: [Shift]) -> HoursByShiftType {
+    /// Worked hours per OB type, counting only hours inside `interval` when given.
+    func workedHoursByType(for shifts: [Shift], within interval: DateInterval? = nil) -> HoursByShiftType {
         var hoursByType = HoursByShiftType()
         
         for shift in shifts {
             for segment in calculator.workSegments(for: shift, workedUntil: shift.end) {
-                var current = segment.start
-                while current < segment.end {
-                    let boundary = calculator.nextRateBoundary(after: current, calendar: Calendar.current)
-                    let segEnd = min(boundary, segment.end)
-                    let type = calculator.currentType(for: current, calendar: .current)
+                var current = interval.map { max(segment.start, $0.start) } ?? segment.start
+                let segmentEnd = interval.map { min(segment.end, $0.end) } ?? segment.end
+                while current < segmentEnd {
+                    let boundary = calculator.nextRateBoundary(after: current, calendar: SwedishMarket.calendar)
+                    let segEnd = min(boundary, segmentEnd)
+                    let type = calculator.currentType(for: current, calendar: SwedishMarket.calendar)
                     let seconds = segEnd.timeIntervalSince(current)
                     hoursByType.add(hours: seconds / 3600.0, for: type)
                     current = segEnd

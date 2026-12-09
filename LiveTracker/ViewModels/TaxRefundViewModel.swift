@@ -15,7 +15,7 @@ final class TaxRefundViewModel {
     init(
         earningsViewModel: EarningsViewModel,
         calculator: TaxRefundCalculator = TaxRefundCalculator(),
-        calendar: Calendar = .current,
+        calendar: Calendar = SwedishMarket.calendar,
         now: Date = .now
     ) {
         self.earningsViewModel = earningsViewModel
@@ -39,7 +39,7 @@ final class TaxRefundViewModel {
             errorMessage = nil
         } catch {
             forecast = nil
-            errorMessage = "Skatteuppskattningen kunde inte beräknas: \(error.localizedDescription)"
+            errorMessage = String(localized: "Skatteuppskattningen kunde inte beräknas: \(error.localizedDescription)")
         }
     }
 
@@ -75,7 +75,17 @@ final class TaxRefundViewModel {
         return calculator.forecast(incomeYear: year, monthlyEarnings: monthlyEarnings)
     }
 
+    /// Every year from the first one with tax rules up to the current year.
+    /// Years without published rules stay selectable but are flagged.
     private static func supportedIncomeYears(currentYear: Int) -> [Int] {
-        TaxRefundCalculator.supportedIncomeYears.filter { $0 <= currentYear }
+        let first = SwedishIncomeTax.supportedYears.lowerBound
+        guard currentYear >= first else { return [] }
+        return Array((first...currentYear).reversed())
+    }
+
+    /// True when the selected year's tax figures are not in the app yet and
+    /// the nearest known year's figures are used instead.
+    var usesFallbackTaxRules: Bool {
+        !SwedishIncomeTax.hasRules(for: selectedIncomeYear)
     }
 }
