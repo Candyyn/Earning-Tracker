@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -14,6 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import studio.magnusson.livetracker.domain.EarningsCalculator
 import java.time.Instant
+import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(AndroidJUnit4::class)
 class RepositoryTest {
@@ -44,7 +47,7 @@ class RepositoryTest {
         val second = PayPeriodEntity(id = "second", grossHourlyRate = 120.0, effectiveStartEpochMillis = 5_000, effectiveEndEpochMillis = 10_000)
         database.payPeriodDao().upsert(first); database.payPeriodDao().upsert(second)
         val repository = PayPeriodRepository(database)
-        repository.updateStart(second.id, Instant.ofEpochMilli(6_000))
+        repository.updateRange(second.id, Instant.ofEpochMilli(6_000), second.effectiveEnd)
         val periods = repository.periods.first()
         assertEquals(6_000, periods[0].effectiveEndEpochMillis)
         assertEquals(6_000, periods[1].effectiveStartEpochMillis)
@@ -94,6 +97,46 @@ class RepositoryTest {
         assertEquals(listOf("unsynced"), shifts.map { it.id })
         assertEquals("20", shifts.single().calendarEventId)
         assertEquals("livetracker:unsynced", shifts.single().calendarSyncIdentifier)
+    }
+
+    @Test fun calendarSyncsNeverOverlap() = runTest {
+        val running = AtomicInteger()
+        val mostAtOnce = AtomicInteger()
+        val gateway = object : CalendarGateway {
+            override fun save(shift: ShiftEntity) = CalendarEventLink("20", "livetracker:${shift.id}")
+            override fun delete(shift: ShiftEntity) = Unit
+            override fun fetch(start: Instant, end: Instant): List<CalendarShiftRecord> {
+                mostAtOnce.accumulateAndGet(running.incrementAndGet()) { a, b -> maxOf(a, b) }
+                Thread.sleep(50)
+                running.decrementAndGet()
+                return emptyList()
+            }
+        }
+        val repository = CalendarSyncRepository(database, gateway, EarningsCalculator())
+        List(3) { async { repository.synchronize() } }.awaitAll()
+        assertEquals(1, mostAtOnce.get())
+    }
+
+    @Test fun switchingCalendarKeepsShiftsAndUploadsThemAgain() = runTest {
+        val shift = ShiftEntity(
+            id = "kept",
+            startEpochMillis = Instant.parse("2026-06-10T08:00:00Z").toEpochMilli(),
+            endEpochMillis = Instant.parse("2026-06-10T16:00:00Z").toEpochMilli(),
+            calendarEventId = "10",
+            calendarSyncIdentifier = "livetracker:kept",
+        )
+        database.shiftDao().upsert(shift)
+        val gateway = object : CalendarGateway {
+            override fun save(shift: ShiftEntity) = CalendarEventLink("20", "livetracker:${shift.id}")
+            override fun delete(shift: ShiftEntity) = Unit
+            override fun fetch(start: Instant, end: Instant) = emptyList<CalendarShiftRecord>()
+        }
+        val repository = CalendarSyncRepository(database, gateway, EarningsCalculator())
+        repository.switchCalendar(forgetLinks = true) { }
+        repository.synchronize(Instant.parse("2026-06-15T12:00:00Z"))
+        val stored = database.shiftDao().getBetween(shift.startEpochMillis, shift.endEpochMillis).single()
+        assertEquals("kept", stored.id)
+        assertEquals("20", stored.calendarEventId)
     }
 
     @Test fun calendarSyncMatchesCrossBoundaryShiftByStableIdentifier() = runTest {

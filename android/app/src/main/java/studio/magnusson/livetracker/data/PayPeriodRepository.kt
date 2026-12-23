@@ -9,9 +9,31 @@ class PayPeriodRepository(private val database: LiveTrackerDatabase) {
     private val dao = database.payPeriodDao()
     val periods: Flow<List<PayPeriodEntity>> = dao.observeAll()
 
-    suspend fun updateRate(id: String, rate: Double) = database.withTransaction {
-        val period = dao.getAll().firstOrNull { it.id == id } ?: return@withTransaction
-        dao.upsert(period.copy(grossHourlyRate = rate.takeIf(Double::isFinite)?.coerceAtLeast(0.0) ?: 0.0))
+    /** Changes one period's pay, tax or OB settings; values are clamped like on iOS. */
+    suspend fun update(id: String, mutate: (PayPeriodEntity) -> PayPeriodEntity) = database.withTransaction {
+        val period = dao.getAll().firstOrNull { it.id == id } ?: error("Pay period not found")
+        dao.upsert(sanitized(mutate(period)))
+    }
+
+    /** Applies the same change to every pay period, used by first-run setup. */
+    suspend fun updateAll(mutate: (PayPeriodEntity) -> PayPeriodEntity) = database.withTransaction {
+        dao.getAll().forEach { dao.upsert(sanitized(mutate(it))) }
+    }
+
+    private fun sanitized(period: PayPeriodEntity): PayPeriodEntity {
+        fun Double.finite(fallback: Double = 0.0) = takeIf(Double::isFinite) ?: fallback
+        return period.copy(
+            grossHourlyRate = period.grossHourlyRate.finite().coerceAtLeast(0.0),
+            vacationBonusRate = period.vacationBonusRate.finite().coerceIn(0.0, 1.0),
+            taxRate = period.taxRate.finite().coerceIn(0.0, 1.0),
+            municipalTaxRate = period.municipalTaxRate.finite().coerceIn(0.0, 0.5),
+            expectedMonthlyHours = period.expectedMonthlyHours.finite().coerceIn(0.0, 400.0),
+            customObEvening = period.customObEvening.finite().coerceAtLeast(0.0),
+            customObNight = period.customObNight.finite().coerceAtLeast(0.0),
+            customObWeekend = period.customObWeekend.finite().coerceAtLeast(0.0),
+            customObHoliday = period.customObHoliday.finite().coerceAtLeast(0.0),
+            customObHolidayMajor = period.customObHolidayMajor.finite().coerceAtLeast(0.0),
+        ).withOBWindows(period.obWindows.sanitized())
     }
 
     suspend fun splitPeriod(id: String, start: Instant): String = database.withTransaction {
@@ -22,14 +44,8 @@ class PayPeriodRepository(private val database: LiveTrackerDatabase) {
         }
         val newId = UUID.randomUUID().toString()
         dao.upsert(source.copy(effectiveEndEpochMillis = start.toEpochMilli()))
-        dao.upsert(
-            PayPeriodEntity(
-                id = newId,
-                grossHourlyRate = source.grossHourlyRate,
-                effectiveStartEpochMillis = start.toEpochMilli(),
-                effectiveEndEpochMillis = source.effectiveEndEpochMillis,
-            )
-        )
+        // The new period starts as a copy of the one it splits.
+        dao.upsert(source.copy(id = newId, effectiveStartEpochMillis = start.toEpochMilli()))
         newId
     }
 
@@ -45,34 +61,6 @@ class PayPeriodRepository(private val database: LiveTrackerDatabase) {
             dao.upsert(periods[index + 1].copy(effectiveStartEpochMillis = deleted.effectiveStartEpochMillis))
         }
         dao.delete(deleted)
-    }
-
-    suspend fun updateStart(id: String, start: Instant) = database.withTransaction {
-        val periods = dao.getAll()
-        val index = periods.indexOfFirst { it.id == id }
-        require(index >= 0) { "Pay period not found" }
-        val period = periods[index]
-        require(start.isBefore(period.effectiveEnd)) { "Start date must be before end date" }
-        if (index > 0) {
-            val previous = periods[index - 1]
-            require(start.isAfter(previous.effectiveStart)) { "Start date overlaps previous pay period" }
-            dao.upsert(previous.copy(effectiveEndEpochMillis = start.toEpochMilli()))
-        }
-        dao.upsert(period.copy(effectiveStartEpochMillis = start.toEpochMilli()))
-    }
-
-    suspend fun updateEnd(id: String, end: Instant) = database.withTransaction {
-        val periods = dao.getAll()
-        val index = periods.indexOfFirst { it.id == id }
-        require(index >= 0) { "Pay period not found" }
-        val period = periods[index]
-        require(end.isAfter(period.effectiveStart)) { "End date must be after start date" }
-        if (index < periods.lastIndex) {
-            val next = periods[index + 1]
-            require(end.isBefore(next.effectiveEnd)) { "End date overlaps next pay period" }
-            dao.upsert(next.copy(effectiveStartEpochMillis = end.toEpochMilli()))
-        }
-        dao.upsert(period.copy(effectiveEndEpochMillis = end.toEpochMilli()))
     }
 
     suspend fun updateRange(id: String, start: Instant, end: Instant) = database.withTransaction {

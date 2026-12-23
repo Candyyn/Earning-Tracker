@@ -16,6 +16,14 @@ struct PayRateBreakdown: Equatable, Sendable {
     var taxableGross: Decimal { grossPay + vacationPay }
 }
 
+/// How the base pay is set.
+nonisolated enum PayType: String, Codable, CaseIterable, Sendable {
+    case hourly
+    /// A fixed monthly salary, earned over the month's planned hours; see
+    /// `SalaryMonthPart`.
+    case monthly
+}
+
 /// How preliminary tax is withheld from pay.
 nonisolated enum TaxMode: String, Codable, CaseIterable, Sendable {
     /// Skatteverket's tables (column 1) for the user's municipal tax rate,
@@ -70,18 +78,12 @@ nonisolated struct OBSupplements: Codable, Equatable, Sendable {
 extension OBSupplements {
     /// Amounts rounded to whole öre, for showing and editing.
     func rounded() -> Self {
-        func round(_ value: Decimal) -> Decimal {
-            var input = value
-            var result = Decimal()
-            NSDecimalRound(&result, &input, 2, .plain)
-            return result
-        }
-        return Self(
-            evening: round(evening),
-            night: round(night),
-            weekend: round(weekend),
-            holiday: round(holiday),
-            holidayMajor: round(holidayMajor)
+        Self(
+            evening: evening.roundedToOre(),
+            night: night.roundedToOre(),
+            weekend: weekend.roundedToOre(),
+            holiday: holiday.roundedToOre(),
+            holidayMajor: holidayMajor.roundedToOre()
         )
     }
 }
@@ -89,21 +91,30 @@ extension OBSupplements {
 struct PaySettings: Identifiable, Codable, Equatable {
     var id = UUID()
     
+    var payType: PayType = .hourly
+    /// Used when `payType` is `.hourly`; see `baseHourlyRate`.
     var hourlyRate: Decimal = 0
+    /// Gross salary per month, used when `payType` is `.monthly`.
+    var monthlySalary: Decimal = 0
     var vacationBonusRate: Decimal = Self.defaultVacationBonusRate
     var taxMode: TaxMode = .table
     /// Used when `taxMode` is `.flat`.
     var taxRate: Decimal = Self.defaultTaxRate
     /// Municipal plus regional rate from the tax decision, used by `.table`.
     var municipalTaxRate: Decimal = Self.defaultMunicipalTaxRate
-    /// Typical hours per month; sets the income level the tax table applies.
+    /// Typical hours per month; sets the income level the tax table applies,
+    /// and what an hour is worth with a monthly salary.
     var expectedMonthlyHours: Decimal = Self.standardHoursPerMonth
+    /// Share of full time, used with `.monthly` when a month's schedule is not
+    /// complete.
+    var employmentRate: Decimal = 1
     var obProfile: OBProfile = .monthlySalaryDivisors
     var customOB = OBSupplements()
+    var obWindows = OBWindows()
     
-    var dayRate: Decimal = 0     // 08:00-18:00
-    var eveningRate: Decimal = 0 // 18:00-24:00
-    var nightRate: Decimal = 0   // 00:00-08:00
+    var dayRate: Decimal = 0
+    var eveningRate: Decimal = 0
+    var nightRate: Decimal = 0
     var weekendRate: Decimal = 0
     var holidayRateA: Decimal = 0
     var holidayRateB: Decimal = 0
@@ -126,9 +137,52 @@ struct PaySettings: Identifiable, Codable, Equatable {
     private static let holidayAOBDivisor: Decimal = 300
     private static let holidayBOBDivisor: Decimal = 150
 
-    /// Supplements from the monthly-salary formula for the current hourly rate.
+    /// Gross pay for one ordinary hour, whatever the pay type.
+    var baseHourlyRate: Decimal {
+        switch payType {
+        case .hourly: hourlyRate
+        case .monthly: expectedMonthlyHours > 0 ? monthlySalary / expectedMonthlyHours : 0
+        }
+    }
+
+    /// Whether the user has entered a wage or salary.
+    var hasPay: Bool {
+        (payType == .monthly ? monthlySalary : hourlyRate) > 0
+    }
+
+    /// The share of full time for periods saved before it could be set, when
+    /// part-timers with a salary entered fewer hours per month instead.
+    static func employmentRate(payType: PayType, monthlyHours: Decimal) -> Decimal {
+        guard payType == .monthly, monthlyHours > 0, monthlyHours < 150 else { return 1 }
+        let steps = (monthlyHours / standardHoursPerMonth * 20).doubleValue.rounded()
+        return max(minimumEmploymentRate, Decimal(steps) / 20)
+    }
+    static let minimumEmploymentRate: Decimal = .exact("0.05")
+
+    /// Holiday pay on top of each hour. A monthly salary is paid during
+    /// holidays instead, so nothing is added to it.
+    var addedVacationRate: Decimal {
+        payType == .monthly ? 0 : vacationBonusRate
+    }
+
+    /// Changes the pay type, starting from the equivalent of the current pay
+    /// when the new type has no amount yet.
+    mutating func switchPayType(to type: PayType) {
+        guard type != payType else { return }
+        let currentHourly = baseHourlyRate
+        switch type {
+        case .hourly:
+            if hourlyRate == 0 { hourlyRate = currentHourly.roundedToOre() }
+        case .monthly:
+            if monthlySalary == 0 { monthlySalary = (currentHourly * expectedMonthlyHours).roundedToOre() }
+        }
+        payType = type
+    }
+
+    /// Supplements from the monthly-salary formula, using the actual salary
+    /// when there is one.
     var standardOB: OBSupplements {
-        let monthlySalary = hourlyRate * Self.standardHoursPerMonth
+        let monthlySalary = payType == .monthly ? monthlySalary : hourlyRate * Self.standardHoursPerMonth
         return OBSupplements(
             evening: monthlySalary / Self.eveningOBDivisor,
             night: monthlySalary / Self.nightOBDivisor,
@@ -146,7 +200,7 @@ struct PaySettings: Identifiable, Codable, Equatable {
     }
     
     mutating func recalculateRates(incomeYear: Int = SwedishMarket.calendar.component(.year, from: .now)) {
-        guard hourlyRate > 0 else {
+        guard baseHourlyRate > 0 else {
             dayRate = 0
             eveningRate = 0
             nightRate = 0
@@ -161,7 +215,9 @@ struct PaySettings: Identifiable, Codable, Equatable {
         case .flat:
             withholdingRate = taxRate
         case .table:
-            let monthlyTaxable = hourlyRate * (1 + vacationBonusRate) * expectedMonthlyHours
+            let monthlyTaxable = payType == .monthly
+                ? monthlySalary
+                : hourlyRate * (1 + addedVacationRate) * expectedMonthlyHours
             withholdingRate = SwedishIncomeTax.withholdingRate(
                 monthlyTaxableIncome: monthlyTaxable,
                 incomeYear: incomeYear,
@@ -179,7 +235,7 @@ struct PaySettings: Identifiable, Codable, Equatable {
 
     func rateBreakdown(for type: ShiftType) -> PayRateBreakdown {
         let grossRate = grossRate(for: type)
-        let vacationPay = grossRate * vacationBonusRate
+        let vacationPay = grossRate * addedVacationRate
         let netPay = netRate(for: type)
 
         return PayRateBreakdown(
@@ -191,8 +247,8 @@ struct PaySettings: Identifiable, Codable, Equatable {
     }
 
     func grossRate(for type: ShiftType) -> Decimal {
-        guard hourlyRate > 0 else { return 0 }
-        return hourlyRate + activeOB[type]
+        guard baseHourlyRate > 0 else { return 0 }
+        return baseHourlyRate + activeOB[type]
     }
 
     func netRate(for type: ShiftType) -> Decimal {
@@ -207,7 +263,7 @@ struct PaySettings: Identifiable, Codable, Equatable {
     }
     
     private func netForOneHour(grossRate: Decimal) -> Decimal {
-        let taxable = grossRate * (1 + vacationBonusRate)
+        let taxable = grossRate * (1 + addedVacationRate)
         return taxable - taxable * withholdingRate
     }
 }
@@ -219,6 +275,8 @@ extension PaySettings {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
         hourlyRate = try container.decodeIfPresent(Decimal.self, forKey: .hourlyRate) ?? 0
+        payType = try container.decodeIfPresent(PayType.self, forKey: .payType) ?? .hourly
+        monthlySalary = try container.decodeIfPresent(Decimal.self, forKey: .monthlySalary) ?? 0
         vacationBonusRate = try container.decodeIfPresent(Decimal.self, forKey: .vacationBonusRate)
             ?? Self.defaultVacationBonusRate
         let storedTaxRate = try container.decodeIfPresent(Decimal.self, forKey: .taxRate)
@@ -231,8 +289,11 @@ extension PaySettings {
             ?? Self.defaultMunicipalTaxRate
         expectedMonthlyHours = try container.decodeIfPresent(Decimal.self, forKey: .expectedMonthlyHours)
             ?? Self.standardHoursPerMonth
+        employmentRate = try container.decodeIfPresent(Decimal.self, forKey: .employmentRate)
+            ?? Self.employmentRate(payType: payType, monthlyHours: expectedMonthlyHours)
         obProfile = try container.decodeIfPresent(OBProfile.self, forKey: .obProfile) ?? .monthlySalaryDivisors
         customOB = try container.decodeIfPresent(OBSupplements.self, forKey: .customOB) ?? OBSupplements()
+        obWindows = try container.decodeIfPresent(OBWindows.self, forKey: .obWindows) ?? .standard
         startRange = try container.decode(Date.self, forKey: .startRange)
         endRange = try container.decode(Date.self, forKey: .endRange)
         recalculateRates()

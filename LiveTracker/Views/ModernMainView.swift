@@ -24,10 +24,16 @@ struct EarningsDisplayView: View {
     
     var body: some View {
         VStack(spacing: 16) {
-            Text("Intjänat")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .textCase(.uppercase)
+            HStack(spacing: 4) {
+                Text("Intjänat")
+                    .textCase(.uppercase)
+                Image(systemName: "chevron.right")
+                    .imageScale(.small)
+                    .fontWeight(.semibold)
+                    .accessibilityHidden(true)
+            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
             
             Text(showsEarnings ? formattedEarnings : "***,**")
                 .contentTransition(.numericText(value: vm.currentEarnings.doubleValue))
@@ -62,6 +68,7 @@ struct ModernMainView: View {
     @ScaledMetric(relativeTo: .title2) private var actionButtonSize: CGFloat = 65
     @State private var showSettings = false
     @State private var showShifts = false
+    @State private var showEarnings = false
     @State private var shiftLinkRequest: ShiftLinkRequest?
     
     var body: some View {
@@ -80,9 +87,15 @@ struct ModernMainView: View {
                 Spacer()
                 
                 // Central Glass Capsule
-                EarningsDisplayView(vm: vm, showsEarnings: sm.showEarned)
-                    .padding(.vertical, 40)
-                    .redacted(reason: sm.showEarned ? [] : .privacy)
+                Button(action: { showEarnings = true }) {
+                    EarningsDisplayView(vm: vm, showsEarnings: sm.showEarned)
+                        .padding(.vertical, 40)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .redacted(reason: sm.showEarned ? [] : .privacy)
+                .accessibilityHint("Visar månadens intjänade belopp, timmar och skatteåterbäring.")
+                .accessibilityIdentifier("dashboard.earnings")
                 
                 Spacer()
                 
@@ -114,6 +127,18 @@ struct ModernMainView: View {
                 }
                 .padding(.bottom, 40)
             }
+        }
+        .sheet(isPresented: $showEarnings) {
+            NavigationStack {
+                EarningsView(viewModel: vm)
+                    .toolbar {
+                        ToolbarItem {
+                            Button("Klar") { showEarnings = false }
+                        }
+                    }
+            }
+            .presentationBackground(.regularMaterial)
+            .redacted(reason: sm.showEarned ? [] : .privacy)
         }
         .sheet(isPresented: $showSettings) {
             NavigationStack {
@@ -155,7 +180,7 @@ struct ModernMainView: View {
             vm.start()
         }
         .onOpenURL(perform: openDeepLink)
-        .onChange(of: showSettings) { _, isPresented in
+        .onChange(of: showSettings || showEarnings) { _, isPresented in
             if !isPresented, shiftLinkRequest != nil, !showShifts {
                 showShifts = true
             }
@@ -183,8 +208,9 @@ struct ModernMainView: View {
     private func openDeepLink(_ url: URL) {
         guard let link = ShiftDeepLink(url: url) else { return }
         shiftLinkRequest = ShiftLinkRequest(link: link)
-        if showSettings {
+        if showSettings || showEarnings {
             showSettings = false
+            showEarnings = false
         } else {
             showShifts = true
         }

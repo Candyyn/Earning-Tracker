@@ -24,6 +24,7 @@ struct SharedPayCasesTests {
 
         struct Period: Decodable {
             let hourlyRate: String
+            let obWindows: OBWindows?
             let start: String
             let end: String
         }
@@ -60,6 +61,7 @@ struct SharedPayCasesTests {
                     vacationBonusRate: .exact(fixture.settings.vacationRate),
                     taxMode: .flat,
                     taxRate: .exact(fixture.settings.flatTaxRate),
+                    obWindows: period.obWindows ?? .standard,
                     startRange: try date(period.start),
                     endRange: try date(period.end)
                 )

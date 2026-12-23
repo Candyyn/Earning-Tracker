@@ -1,8 +1,5 @@
 package studio.magnusson.livetracker.domain
 
-import kotlin.math.max
-import kotlin.math.min
-
 enum class ForecastConfidence { LOW, MEDIUM, HIGH }
 
 data class TaxRefundForecast(
@@ -21,14 +18,15 @@ data class TaxRefundForecast(
 }
 
 class TaxRefundCalculator {
+    private val localTaxRateRange = 0.32..0.36
+
     fun forecast(incomeYear: Int, monthlyEarnings: Map<Int, EarningsBreakdown>): TaxRefundForecast? {
         val populated = monthlyEarnings.filterValues { it.taxableGross > 0.0 }
         if (populated.isEmpty()) return null
         val earnings = populated.values.fold(EarningsBreakdown(), EarningsBreakdown::plus)
-        val rate = effectiveTaxRate(earnings.taxableGross, incomeYear)
-        val missingMonths = max(0, 12 - populated.size)
-        val uncertainty = min(0.10, 0.035 + missingMonths * 0.004)
-        val finalTax = (earnings.taxableGross * max(0.0, rate - uncertainty))..(earnings.taxableGross * min(0.50, rate + uncertainty))
+        val lower = estimatedAnnualTax(earnings.taxableGross, incomeYear, localTaxRateRange.start)
+        val upper = estimatedAnnualTax(earnings.taxableGross, incomeYear, localTaxRateRange.endInclusive)
+        val finalTax = minOf(lower, upper)..maxOf(lower, upper)
         return TaxRefundForecast(
             incomeYear,
             earnings,
@@ -38,19 +36,14 @@ class TaxRefundCalculator {
         )
     }
 
-    private fun effectiveTaxRate(annualIncome: Double, incomeYear: Int): Double {
-        val threshold = if (incomeYear >= 2026) 643_000.0 else 625_800.0
-        return when {
-            annualIncome <= 25_000 -> 0.02
-            annualIncome <= 100_000 -> interpolate(annualIncome, 25_000.0..100_000.0, 0.02..0.12)
-            annualIncome <= 250_000 -> interpolate(annualIncome, 100_000.0..250_000.0, 0.12..0.20)
-            annualIncome <= threshold -> interpolate(annualIncome, 250_000.0..threshold, 0.20..0.25)
-            else -> min(0.45, (threshold * 0.25 + (annualIncome - threshold) * 0.45) / annualIncome)
-        }
-    }
-
-    private fun interpolate(value: Double, input: ClosedFloatingPointRange<Double>, rates: ClosedFloatingPointRange<Double>): Double {
-        val progress = (value - input.start) / (input.endInclusive - input.start)
-        return rates.start + progress * (rates.endInclusive - rates.start)
+    /** [combinedLocalTaxRate] includes the burial and faith fee, as published "total kommunalskatt" figures usually do. */
+    fun estimatedAnnualTax(grossEmploymentIncome: Double, incomeYear: Int, combinedLocalTaxRate: Double = 0.34): Double {
+        val burialAndFaith = SwedishIncomeTaxRules.forYear(incomeYear).burialAndFaithFeeRate
+        val municipal = (java.math.BigDecimal.valueOf(combinedLocalTaxRate) - burialAndFaith).max(java.math.BigDecimal.ZERO)
+        return SwedishIncomeTax.annualTax(
+            java.math.BigDecimal.valueOf(grossEmploymentIncome),
+            incomeYear,
+            municipal,
+        ).toDouble()
     }
 }

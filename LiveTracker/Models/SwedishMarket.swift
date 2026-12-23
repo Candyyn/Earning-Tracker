@@ -13,6 +13,12 @@ enum SwedishMarket {
         return calendar
     }()
 
+    /// Dates and times as they are in Sweden. Plain `.dateTime` follows the
+    /// device's time zone, which shows the wrong hour or day abroad.
+    nonisolated static func dateFormat(locale: Locale = .autoupdatingCurrent) -> Date.FormatStyle {
+        Date.FormatStyle(locale: locale, calendar: calendar, timeZone: timeZone)
+    }
+
     static func currency(_ amount: Decimal, fractionLength: Int = 0) -> String {
         amount.formatted(
             .currency(code: "SEK")

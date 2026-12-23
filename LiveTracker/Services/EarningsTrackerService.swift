@@ -10,7 +10,7 @@ final class EarningsTrackerService {
     )
 
     var currentEarnings: Decimal = 0
-    /// Net pay per hour right now; zero when not working or on unpaid break.
+    /// Net pay per hour right now; zero when not working or on a break.
     var currentlyHourly: Decimal = 0
     var currentShiftType: ShiftType = .day
     var isOnBreak: Bool = false
@@ -97,7 +97,11 @@ final class EarningsTrackerService {
                             sleepInterval = min(sleepInterval, timeToStart)
                         }
                     }
-                    let nextBoundary = self.calculator.nextRateBoundary(after: now, calendar: self.calendar)
+                    let nextBoundary = self.calculator.nextRateBoundary(
+                        after: now,
+                        calendar: self.calendar,
+                        paySettingsProvider: { self.settingsVM.paySettings(for: $0) }
+                    )
                     let timeToBoundary = nextBoundary.timeIntervalSince(now)
                     sleepInterval = min(sleepInterval, timeToBoundary)
                 }
@@ -183,7 +187,7 @@ final class EarningsTrackerService {
         currentlyHourly = isWorking && !isOnBreak
             ? calculator.hourlyRate(for: now, calendar: calendar, paySettingsProvider: paySettingsProvider)
             : 0
-        let type = calculator.currentType(for: now, calendar: calendar)
+        let type = calculator.currentType(for: now, calendar: calendar, paySettingsProvider: paySettingsProvider)
         currentShiftType = type
     }
 
@@ -200,9 +204,11 @@ final class EarningsTrackerService {
             return cached
         }
 
-        var end = min(shift.end, calculator.nextRateBoundary(after: now, calendar: calendar))
+        var end = min(
+            shift.end,
+            calculator.nextRateBoundary(after: now, calendar: calendar, paySettingsProvider: paySettingsProvider)
+        )
         if let month { end = min(end, month.end) }
-        if let periodEnd = paySettingsProvider(now)?.endRange, periodEnd > now { end = min(end, periodEnd) }
         for edge in [shift.breakStart, shift.breakEnd].compactMap({ $0 }) where edge > now {
             end = min(end, edge)
         }

@@ -8,6 +8,8 @@ final class ShiftRepository {
     private(set) var currentMonthShifts: [Shift] = []
     private(set) var currentMonthStart: Date?
     private(set) var currentMonthInterval: DateInterval?
+    /// Goes up whenever shifts may have changed.
+    private(set) var revision: UInt64 = 0
     
     let modelContext: ModelContext
     let holidayService: HolidayProviding
@@ -37,6 +39,7 @@ final class ShiftRepository {
         currentMonthShifts = try modelContext.fetch(descriptor)
         currentMonthStart = start
         currentMonthInterval = DateInterval(start: start, end: end)
+        revision &+= 1
         var updatedDominantType = false
         for shift in currentMonthShifts where shift.dominantShiftType == nil {
             shift.updateDominantType(holidayService: holidayService)
@@ -88,6 +91,12 @@ final class ShiftRepository {
 
     func shift(withID id: UUID) throws -> Shift? {
         var descriptor = FetchDescriptor<Shift>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 1
+        return try modelContext.fetch(descriptor).first
+    }
+
+    func firstShift() throws -> Shift? {
+        var descriptor = FetchDescriptor<Shift>(sortBy: [SortDescriptor(\Shift.start)])
         descriptor.fetchLimit = 1
         return try modelContext.fetch(descriptor).first
     }

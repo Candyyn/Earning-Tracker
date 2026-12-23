@@ -73,11 +73,11 @@ struct HolidayDates {
         tierBRanges = bRanges
     }
 
-    func isTierA(date: Date, calendar: Calendar) -> Bool {
+    func isTierA(date: Date) -> Bool {
         tierARanges.contains { date >= $0.start && date < $0.end }
     }
 
-    func isTierB(date: Date, calendar: Calendar) -> Bool {
+    func isTierB(date: Date) -> Bool {
         tierBRanges.contains { date >= $0.start && date < $0.end }
     }
 

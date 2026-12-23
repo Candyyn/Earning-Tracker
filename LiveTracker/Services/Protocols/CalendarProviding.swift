@@ -1,5 +1,4 @@
 import Foundation
-import EventKit
 
 enum CalendarAccessStatus: Equatable {
     case notDetermined
@@ -50,6 +49,8 @@ protocol CalendarProviding {
     func acknowledgeCalendarChange()
     /// Title of the calendar shifts sync with, or nil before one is chosen.
     var selectedCalendarTitle: String? { get }
+    /// Identifies that calendar; titles are not unique.
+    var selectedCalendarIdentifier: String? { get }
     func availableCalendars() throws -> [CalendarChoice]
     /// Switches to the calendar with `identifier`, or creates a new
     /// "Arbetspass" calendar when it is nil.

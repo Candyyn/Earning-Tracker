@@ -18,6 +18,15 @@ final class SettingsViewModel {
             changeHandler?()
         }
     }
+
+    /// Hours for months that differ from the pay period's usual hours.
+    private(set) var monthHours: [WorkMonth: Decimal] = [:] {
+        didSet {
+            revision &+= 1
+            saveMonthHours()
+            changeHandler?()
+        }
+    }
     
     var showEarned: Bool {
         didSet { defaults.set(showEarned, forKey: "ShowEarned") }
@@ -36,6 +45,20 @@ final class SettingsViewModel {
     private let store: PaySettingsStoring
     static let legacySettingsKey = "PaySettings"
     static let unreadableBackupKey = "PaySettings.unreadableBackup"
+    /// Settings with a month's own hours applied, for one `revision` of the
+    /// settings and of the shifts.
+    @ObservationIgnored private var adjustedSettings: [AdjustedKey: PaySettings] = [:]
+    @ObservationIgnored private var salaryParts: [AdjustedKey: SalaryMonthPart] = [:]
+    @ObservationIgnored private var adjustedRevision: UInt64 = 0
+    @ObservationIgnored private var adjustedShiftRevision: UInt64 = 0
+    @ObservationIgnored private var scheduledHours: (DateInterval) -> Double = { _ in 0 }
+    @ObservationIgnored private var shiftRevision: () -> UInt64 = { 0 }
+
+    private struct AdjustedKey: Hashable {
+        let periodID: UUID
+        let month: WorkMonth
+    }
+
     @ObservationIgnored private var changeHandler: (() -> Void)?
     
     /// - Parameters:
@@ -57,6 +80,7 @@ final class SettingsViewModel {
         }
 
         do {
+            monthHours = try self.store.loadMonthHours()
             let stored = try self.store.load()
             if !stored.isEmpty {
                 settings = try Self.normalized(stored)
@@ -89,11 +113,103 @@ final class SettingsViewModel {
 
     /// True once any pay period has a wage; first-run setup is skipped then.
     var hasConfiguredPay: Bool {
-        settings.contains { $0.hourlyRate > 0 }
+        settings.contains { $0.hasPay }
     }
     
+    /// The settings that apply at `date`. A monthly salary is spread over that
+    /// month's hours, and hourly pay uses the month's own hours if set.
     func paySettings(for date: Date) -> PaySettings? {
+        guard let period = payPeriod(for: date) else { return nil }
+        if period.payType == .monthly {
+            return salaryPart(of: period, in: WorkMonth(containing: date))?.settings ?? period
+        }
+        guard !monthHours.isEmpty else { return period }
+        let month = WorkMonth(containing: date)
+        guard let hours = monthHours[month] else { return period }
+
+        dropOutdatedAdjustments()
+        let key = AdjustedKey(periodID: period.id, month: month)
+        if let cached = adjustedSettings[key] { return cached }
+        var adjusted = period
+        adjusted.expectedMonthlyHours = hours
+        adjusted.recalculateRates()
+        adjustedSettings[key] = adjusted
+        return adjusted
+    }
+
+    private func dropOutdatedAdjustments() {
+        let shiftRevision = shiftRevision()
+        guard adjustedRevision != revision || adjustedShiftRevision != shiftRevision else { return }
+        adjustedSettings.removeAll()
+        salaryParts.removeAll()
+        adjustedRevision = revision
+        adjustedShiftRevision = shiftRevision
+    }
+
+    private func salaryPart(of period: PaySettings, in month: WorkMonth) -> SalaryMonthPart? {
+        dropOutdatedAdjustments()
+        let key = AdjustedKey(periodID: period.id, month: month)
+        if let cached = salaryParts[key] { return cached }
+        let part = SalaryMonthPart(
+            period: period,
+            month: month,
+            monthHours: monthHours[month],
+            scheduledHours: scheduledHours
+        )
+        salaryParts[key] = part
+        return part
+    }
+
+    /// The part of a month's fixed salary that its shifts do not earn. Added to
+    /// the shifts' pay, it makes the month the full salary plus OB.
+    func unscheduledSalary(in month: WorkMonth) -> EarningsBreakdown {
+        settings.reduce(into: EarningsBreakdown()) { total, period in
+            guard period.payType == .monthly, period.hasPay,
+                  let part = salaryPart(of: period, in: month) else { return }
+            total += part.unscheduledPay
+        }
+    }
+
+    /// Tells salary calculations how many hours are scheduled. `revision` must
+    /// change whenever the shifts do.
+    func setSchedule(hours: @escaping (DateInterval) -> Double, revision: @escaping () -> UInt64) {
+        scheduledHours = hours
+        shiftRevision = revision
+        adjustedSettings.removeAll()
+        salaryParts.removeAll()
+    }
+
+    /// A period's settings with rates as they are now, or in the closest month
+    /// the period covers.
+    func currentRates(for id: UUID, now: Date = .now) -> PaySettings? {
+        guard let period = settings.first(where: { $0.id == id }) else { return nil }
+        guard period.payType == .monthly else { return period }
+        let date = min(max(now, period.startRange), period.endRange.addingTimeInterval(-1))
+        return salaryPart(of: period, in: WorkMonth(containing: date))?.settings ?? period
+    }
+
+    /// The period that applies now, or the latest one when none does.
+    var currentPayPeriodID: UUID? {
+        (payPeriod(for: .now) ?? settings.max { $0.startRange < $1.startRange })?.id
+    }
+
+    private func payPeriod(for date: Date) -> PaySettings? {
         settings.first { $0.startRange <= date && date < $0.endRange }
+    }
+
+    /// The hours used for a month without its own value.
+    func usualHours(in month: WorkMonth) -> Decimal {
+        guard let period = payPeriod(for: month.start) else { return PaySettings.standardHoursPerMonth }
+        guard period.payType == .monthly else { return period.expectedMonthlyHours }
+        return Decimal(SwedishWorkdays.count(in: month.interval)) * SwedishWorkdays.hoursPerDay * period.employmentRate
+    }
+
+    /// Sets the hours for one month; nil or zero goes back to the usual hours.
+    func updateHours(in month: WorkMonth, to hours: Decimal?) {
+        let value = hours.map { $0.clamped(to: 0...400) } ?? 0
+        let new = value > 0 ? value : nil
+        guard monthHours[month] != new else { return }
+        monthHours[month] = new
     }
 
     func setChangeHandler(_ handler: @escaping () -> Void) {
@@ -162,12 +278,12 @@ final class SettingsViewModel {
         updateSetting(for: id) { $0.hourlyRate = max(0, hourlyRate) }
     }
 
-    func updateVacationBonusRate(for id: UUID, to rate: Decimal) {
-        updateRate(\.vacationBonusRate, for: id, to: rate)
+    func updatePayType(for id: UUID, to type: PayType) {
+        updateSetting(for: id) { $0.switchPayType(to: type) }
     }
 
-    func updateTaxRate(for id: UUID, to rate: Decimal) {
-        updateRate(\.taxRate, for: id, to: rate)
+    func updateMonthlySalary(for id: UUID, to salary: Decimal) {
+        updateSetting(for: id) { $0.monthlySalary = max(0, salary) }
     }
 
     func updateRate(_ keyPath: WritableKeyPath<PaySettings, Decimal>, for id: UUID, to rate: Decimal) {
@@ -186,6 +302,10 @@ final class SettingsViewModel {
         updateSetting(for: id) { $0.expectedMonthlyHours = hours.clamped(to: 0...400) }
     }
 
+    func updateEmploymentRate(for id: UUID, to rate: Decimal) {
+        updateSetting(for: id) { $0.employmentRate = rate.clamped(to: PaySettings.minimumEmploymentRate...1) }
+    }
+
     func updateOBProfile(for id: UUID, to profile: OBProfile) {
         updateSetting(for: id) { setting in
             // Start a custom profile from the formula's amounts, so switching
@@ -199,6 +319,13 @@ final class SettingsViewModel {
 
     func updateCustomOB(for id: UUID, type: ShiftType, to amount: Decimal) {
         updateSetting(for: id) { $0.customOB[type] = max(0, amount) }
+    }
+
+    func updateOBWindows(for id: UUID, _ mutate: (inout OBWindows) -> Void) {
+        updateSetting(for: id) { setting in
+            mutate(&setting.obWindows)
+            setting.obWindows = setting.obWindows.sanitized()
+        }
     }
 
     /// Applies the same change to every pay period, used by first-run setup.
@@ -270,6 +397,15 @@ final class SettingsViewModel {
         }
     }
 
+    private func saveMonthHours() {
+        do {
+            try store.saveMonthHours(monthHours)
+            persistenceError = nil
+        } catch {
+            persistenceError = String(localized: "Dina löneinställningar kunde inte sparas: \(error.localizedDescription)")
+        }
+    }
+
     private static func decodeSettings(from data: Data) throws -> [PaySettings] {
         do {
             let settings = try normalized(JSONDecoder().decode([PaySettings].self, from: data))
@@ -293,9 +429,11 @@ final class SettingsViewModel {
                 throw SettingsDecodingError.invalidRange
             }
             result[index].hourlyRate = max(0, result[index].hourlyRate)
+            result[index].monthlySalary = max(0, result[index].monthlySalary)
             result[index].vacationBonusRate = result[index].vacationBonusRate.clamped(to: 0...1)
             result[index].taxRate = result[index].taxRate.clamped(to: 0...1)
             result[index].municipalTaxRate = result[index].municipalTaxRate.clamped(to: 0...1)
+            result[index].obWindows = result[index].obWindows.sanitized()
             result[index].recalculateRates()
         }
 

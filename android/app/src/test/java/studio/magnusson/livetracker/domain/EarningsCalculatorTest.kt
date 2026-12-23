@@ -88,7 +88,7 @@ class EarningsCalculatorTest {
     }
     @Test fun durationBreakdownReconcilesWithWorkedDuration() {
         val value = shift("2026-06-15T17:30", "2026-06-15T19:30")
-        val durations = calculator.durationsByType(value)
+        val durations = calculator.durationsByType(value, settings)
         assertEquals(Duration.ofMinutes(30), durations.getValue(ShiftType.DAY))
         assertEquals(Duration.ofMinutes(90), durations.getValue(ShiftType.EVENING))
         assertEquals(value.workedDuration(), durations.values.fold(Duration.ZERO, Duration::plus))
@@ -104,6 +104,6 @@ class EarningsCalculatorTest {
         assertEquals(19.6875, calculator.earnings(shift("2026-06-15T09:00", "2026-06-15T09:15"), settings), .000001)
     }
     private fun shift(s: String, e: String) = ShiftEntity(startEpochMillis = instant(s).toEpochMilli(), endEpochMillis = instant(e).toEpochMilli())
-    private fun period(rate: Double, s: String, e: String) = PayPeriodEntity(grossHourlyRate = rate, effectiveStartEpochMillis = instant(s).toEpochMilli(), effectiveEndEpochMillis = instant(e).toEpochMilli())
+    private fun period(rate: Double, s: String, e: String) = PayPeriodEntity(grossHourlyRate = rate, effectiveStartEpochMillis = instant(s).toEpochMilli(), effectiveEndEpochMillis = instant(e).toEpochMilli(), taxMode = TaxMode.FLAT)
     private fun instant(v: String) = LocalDateTime.parse(v).atZone(zone).toInstant()
 }

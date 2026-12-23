@@ -8,6 +8,23 @@ enum ShiftEventNotes {
         let breakStart: Date?
         let breakEnd: Date?
         let breakPaid: Bool
+
+        /// Break times are stored as dates, so an event moved or copied to
+        /// another time in a calendar app still points at the old ones. Moves
+        /// the break along with the shift when it no longer fits inside it.
+        func aligned(toShiftFrom start: Date, to end: Date, originalStart: Date?) -> Self {
+            func fits(_ breakStart: Date, _ breakEnd: Date) -> Bool {
+                start <= breakStart && breakEnd <= end
+            }
+            guard let breakStart, let breakEnd, let originalStart, !fits(breakStart, breakEnd) else {
+                return self
+            }
+            let offset = start.timeIntervalSince(originalStart)
+            let movedStart = breakStart.addingTimeInterval(offset)
+            let movedEnd = breakEnd.addingTimeInterval(offset)
+            guard fits(movedStart, movedEnd) else { return self }
+            return Self(version: version, breakStart: movedStart, breakEnd: movedEnd, breakPaid: breakPaid)
+        }
     }
 
     private static let startMarker = "[LiveTracker metadata]"

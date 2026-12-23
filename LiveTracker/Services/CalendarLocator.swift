@@ -53,6 +53,10 @@ final class CalendarLocator {
         loadBinding().map { $0.calendarTitle ?? Self.defaultCalendarTitle }
     }
 
+    var selectedCalendarIdentifier: String? {
+        loadBinding()?.calendarIdentifier
+    }
+
     /// Writable calendars in the accounts LiveTracker syncs with.
     func availableCalendars() throws -> [CalendarChoice] {
         guard hasFullAccess else { throw CalendarManagerError.accessDenied }

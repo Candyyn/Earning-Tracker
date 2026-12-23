@@ -93,9 +93,13 @@ final class ShiftEditorViewModel {
         }
     }
 
-    func presentNewShift(referenceDate: Date? = nil) {
+    /// Starts a shift today, or on the first of `month` when that is another
+    /// month than the current one.
+    func presentNewShift(in month: Date? = nil) {
         let currentDate = now()
-        let targetDate = referenceDate ?? currentDate
+        let targetDate = month.flatMap {
+            calendar.isDate($0, equalTo: currentDate, toGranularity: .month) ? nil : $0
+        } ?? currentDate
         let dateComponents = calendar.dateComponents([.year, .month, .day], from: targetDate)
         let timeComponents = calendar.dateComponents([.hour, .minute], from: currentDate)
         var components = dateComponents

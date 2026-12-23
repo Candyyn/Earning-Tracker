@@ -13,6 +13,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import studio.magnusson.livetracker.data.ShiftEntity
+import studio.magnusson.livetracker.data.ShiftType
+import studio.magnusson.livetracker.domain.SwedishMarket
 import java.time.*
 import java.time.format.DateTimeFormatter
 import java.util.UUID
@@ -24,12 +26,13 @@ private fun LocalTime.toMinuteOfDay() = hour * 60 + minute
 @Composable
 fun NativeShiftEditor(
     existing: ShiftEntity?,
-    newShiftDate: LocalDate = LocalDate.now(),
+    newShiftDate: LocalDate = LocalDate.now(SwedishMarket.zone),
     dismiss: () -> Unit,
     save: (ShiftEntity) -> Unit,
 ) {
-    val zone = ZoneId.systemDefault()
-    val currentTime = LocalTime.now().withSecond(0).withNano(0)
+    // Swedish time, like the pay rules, whatever zone the device is in.
+    val zone = SwedishMarket.zone
+    val currentTime = LocalTime.now(zone).withSecond(0).withNano(0)
     val initialStart = existing?.start?.atZone(zone) ?: newShiftDate.atTime(currentTime).atZone(zone)
     val initialEnd = existing?.end?.atZone(zone) ?: initialStart.plusHours(8)
     val defaultBreakStart = initialStart.plusHours(4).toLocalTime()
@@ -220,6 +223,6 @@ private fun buildShift(
         breakPaid = includeBreak && breakPaid,
         calendarEventId = existing?.calendarEventId,
         calendarSyncIdentifier = existing?.calendarSyncIdentifier,
-        dominantShiftType = existing?.dominantShiftType ?: studio.magnusson.livetracker.data.ShiftType.DAY,
+        dominantShiftType = existing?.dominantShiftType ?: ShiftType.DAY,
     )
 }

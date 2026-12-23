@@ -3,14 +3,17 @@ package studio.magnusson.livetracker.domain
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import studio.magnusson.livetracker.data.OBWindows
 import studio.magnusson.livetracker.data.PayPeriodEntity
 import studio.magnusson.livetracker.data.ShiftEntity
+import studio.magnusson.livetracker.data.TaxMode
 import java.io.File
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -27,6 +30,9 @@ class SharedPayCasesTest {
     fun sharedCasesMatch() {
         val root = Json.parseToJsonElement(fixtureFile().readText()).jsonObject
         val cases = root.getValue("cases").jsonArray
+        val settings = root.getValue("settings").jsonObject
+        val vacationRate = settings.string("vacationRate").toDouble()
+        val flatTaxRate = settings.string("flatTaxRate").toDouble()
         assertTrue(cases.size >= 10)
 
         for (element in cases) {
@@ -38,7 +44,10 @@ class SharedPayCasesTest {
                     grossHourlyRate = period.string("hourlyRate").toDouble(),
                     effectiveStartEpochMillis = epochMillis(period.string("start")),
                     effectiveEndEpochMillis = epochMillis(period.string("end")),
-                )
+                    vacationBonusRate = vacationRate,
+                    taxMode = TaxMode.FLAT,
+                    taxRate = flatTaxRate,
+                ).withOBWindows(period["obWindows"]?.jsonObject?.let(::obWindows) ?: OBWindows.STANDARD)
             }
             val shiftData = case.getValue("shift").jsonObject
             val shift = ShiftEntity(
@@ -67,6 +76,14 @@ class SharedPayCasesTest {
         }
         error("shared/pay-calculation-cases.json not found above ${File("").absolutePath}")
     }
+
+    private fun obWindows(json: JsonObject) = OBWindows(
+        dayStart = json.getValue("dayStart").jsonPrimitive.int,
+        eveningStart = json.getValue("eveningStart").jsonPrimitive.int,
+        nightStart = json.getValue("nightStart").jsonPrimitive.int,
+        weekendStart = json.getValue("weekendStart").jsonPrimitive.int,
+        weekendEnd = json.getValue("weekendEnd").jsonPrimitive.int,
+    )
 
     private fun epochMillis(value: String) =
         LocalDateTime.parse(value).atZone(zone).toInstant().toEpochMilli()

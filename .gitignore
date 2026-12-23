@@ -9,3 +9,8 @@ android/**/build/
 xcuserdata/
 *.xcresult
 build/
+
+# Signing files: keep out of the repo
+*.cer
+*.p12
+*.mobileprovision

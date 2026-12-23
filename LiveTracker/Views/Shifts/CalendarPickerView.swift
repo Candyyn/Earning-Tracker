@@ -3,7 +3,6 @@ import SwiftUI
 /// Lets the user choose which calendar holds their shifts.
 struct CalendarPickerView: View {
     var earningsViewModel: EarningsViewModel
-    var onSelected: (() -> Void)? = nil
 
     @State private var calendars: [CalendarChoice] = []
     @State private var errorMessage: String?
@@ -32,7 +31,7 @@ struct CalendarPickerView: View {
                                     .foregroundStyle(.secondary)
                             }
                             Spacer()
-                            if calendar.title == earningsViewModel.calendarSync.selectedCalendarTitle {
+                            if calendar.id == earningsViewModel.calendarSync.selectedCalendarIdentifier {
                                 Image(systemName: "checkmark")
                                     .foregroundStyle(.tint)
                                     .accessibilityLabel("Vald")
@@ -44,7 +43,7 @@ struct CalendarPickerView: View {
             } header: {
                 Text("Befintliga kalendrar")
             } footer: {
-                Text("Alla händelser i den valda kalendern räknas som arbetspass. Välj en kalender som bara används för jobbet.")
+                Text("Alla händelser med klockslag i den valda kalendern räknas som arbetspass, men inte heldagshändelser. Välj en kalender som bara används för jobbet.")
             }
 
             Section {
@@ -100,9 +99,9 @@ struct CalendarPickerView: View {
         let choice = PendingChoice(identifier: identifier, title: title)
         // Switching away from a calendar in use deserves a confirmation;
         // a first choice does not.
-        if earningsViewModel.calendarSync.selectedCalendarTitle == nil {
+        if earningsViewModel.calendarSync.selectedCalendarIdentifier == nil {
             apply(choice)
-        } else if title != earningsViewModel.calendarSync.selectedCalendarTitle || identifier == nil {
+        } else if identifier == nil || identifier != earningsViewModel.calendarSync.selectedCalendarIdentifier {
             pendingChoice = choice
         }
     }
@@ -114,7 +113,6 @@ struct CalendarPickerView: View {
             do {
                 try await earningsViewModel.selectCalendar(identifier: choice.identifier)
                 load()
-                onSelected?()
             } catch {
                 errorMessage = error.localizedDescription
             }

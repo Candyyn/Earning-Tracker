@@ -5,6 +5,7 @@ import android.content.ContentProviderOperation
 import android.content.ContentValues
 import android.content.Context
 import android.provider.CalendarContract
+import studio.magnusson.livetracker.R
 import java.nio.charset.StandardCharsets
 import java.time.Instant
 import java.util.TimeZone
@@ -23,21 +24,38 @@ data class CalendarShiftRecord(
 
 data class CalendarEventLink(val eventIds: String, val syncIdentifier: String)
 
+/** A writable calendar the user can pick for their shifts. */
+data class CalendarChoice(val id: Long, val title: String, val accountTitle: String)
+
 interface CalendarGateway {
     fun save(shift: ShiftEntity): CalendarEventLink
     fun delete(shift: ShiftEntity)
     fun fetch(start: Instant, end: Instant): List<CalendarShiftRecord>
+    fun availableCalendars(): List<CalendarChoice> = emptyList()
+    /** Creates a new local calendar for shifts and returns its ID. */
+    fun createShiftsCalendar(): Long = error("Unable to create Shifts calendar")
+    /** Title of the calendar shifts are written to, or null before one is chosen. */
+    fun currentCalendarTitle(): String? = null
 }
 
-class CalendarProviderAdapter(private val context: Context) : CalendarGateway {
+/**
+ * @param selectedCalendarId the calendar the user picked. Every timed event
+ *   in a picked calendar counts as a shift, like on iOS. Without a pick, a calendar
+ *   named [CALENDAR_NAME] (or the localized default name) is used or created.
+ */
+class CalendarProviderAdapter(
+    private val context: Context,
+    private val selectedCalendarId: () -> Long? = { null },
+) : CalendarGateway {
+    private val defaultCalendarName get() = context.getString(R.string.default_calendar_name)
     private val resolver get() = context.contentResolver
 
     override fun save(shift: ShiftEntity): CalendarEventLink {
         val calendar = writableCalendar()
         val uri = shiftUri(shift.id)
         val existingIds = linkedSetOf<Long>()
-        shift.calendarEventId?.split(';')?.mapNotNull(String::toLongOrNull)?.filterTo(existingIds, ::eventExists)
-        queryEventIds(uri).forEach(existingIds::add)
+        shift.calendarEventId?.split(';')?.mapNotNull(String::toLongOrNull)?.filterTo(existingIds) { eventExists(it, calendar.id) }
+        queryEventIds(uri, calendar.id).forEach(existingIds::add)
         val existing = existingIds.toList()
         val targets = targets(shift)
         val operations = mutableListOf<ContentProviderOperation>()
@@ -70,7 +88,7 @@ class CalendarProviderAdapter(private val context: Context) : CalendarGateway {
     override fun delete(shift: ShiftEntity) {
         val ids = linkedSetOf<Long>()
         shift.calendarEventId?.split(';')?.mapNotNullTo(ids, String::toLongOrNull)
-        queryEventIds(shiftUri(shift.id)).forEach(ids::add)
+        currentCalendar()?.let { queryEventIds(shiftUri(shift.id), it.id).forEach(ids::add) }
         if (ids.isNotEmpty()) resolver.applyBatch(CalendarContract.AUTHORITY, ArrayList(ids.map {
             ContentProviderOperation.newDelete(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, it)).build()
         }))
@@ -89,7 +107,7 @@ class CalendarProviderAdapter(private val context: Context) : CalendarGateway {
         val cursor = resolver.query(
             CalendarContract.Events.CONTENT_URI,
             columns,
-            "${CalendarContract.Events.CALENDAR_ID}=? AND ${CalendarContract.Events.DTSTART}<? AND ${CalendarContract.Events.DTEND}>? AND ${CalendarContract.Events.DELETED}=0",
+            "${CalendarContract.Events.CALENDAR_ID}=? AND ${CalendarContract.Events.DTSTART}<? AND ${CalendarContract.Events.DTEND}>? AND ${CalendarContract.Events.ALL_DAY}=0 AND ${CalendarContract.Events.DELETED}=0",
             arrayOf(calendar.id.toString(), end.toEpochMilli().toString(), start.toEpochMilli().toString()),
             "${CalendarContract.Events.DTSTART} ASC",
         ) ?: throw IllegalStateException("Calendar provider query failed")
@@ -119,59 +137,91 @@ class CalendarProviderAdapter(private val context: Context) : CalendarGateway {
         }.filter { it.startEpochMillis < it.endEpochMillis && it.endEpochMillis > start.toEpochMilli() && it.startEpochMillis < end.toEpochMilli() }
     }
 
-    private fun queryEventIds(appUri: String): List<Long> {
+    /**
+     * Events for a shift in one calendar. After switching calendars the old one
+     * still holds events with the same link, and those must be left alone.
+     */
+    private fun queryEventIds(appUri: String, calendarId: Long): List<Long> {
         val result = mutableListOf<Long>()
         val cursor = resolver.query(
             CalendarContract.Events.CONTENT_URI,
             arrayOf(CalendarContract.Events._ID),
-            "${CalendarContract.Events.CUSTOM_APP_URI}=? AND ${CalendarContract.Events.DELETED}=0",
-            arrayOf(appUri),
+            "${CalendarContract.Events.CUSTOM_APP_URI}=? AND ${CalendarContract.Events.CALENDAR_ID}=? AND ${CalendarContract.Events.DELETED}=0",
+            arrayOf(appUri, calendarId.toString()),
             null,
         ) ?: throw IllegalStateException("Calendar provider query failed")
         cursor.use { while (it.moveToNext()) result += it.getLong(0) }
         return result
     }
 
-    private fun eventExists(id: Long): Boolean {
+    private fun eventExists(id: Long, calendarId: Long): Boolean {
         val cursor = resolver.query(
             ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id),
             arrayOf(CalendarContract.Events._ID),
-            "${CalendarContract.Events.DELETED}=0",
-            null,
+            "${CalendarContract.Events.CALENDAR_ID}=? AND ${CalendarContract.Events.DELETED}=0",
+            arrayOf(calendarId.toString()),
             null,
         ) ?: throw IllegalStateException("Calendar provider query failed")
         return cursor.use { it.moveToFirst() }
     }
 
+    override fun availableCalendars(): List<CalendarChoice> =
+        writableCalendars().map { CalendarChoice(it.id, it.title, it.account) }
+            .sortedWith(compareBy({ it.title.lowercase() }, { it.accountTitle.lowercase() }))
+
+    override fun createShiftsCalendar(): Long = createDedicatedCalendar()
+
+    override fun currentCalendarTitle(): String? = currentCalendar()?.title
+
+    /** The calendar in use, without creating one when there is none. */
+    private fun currentCalendar(): ProviderCalendar? {
+        val calendars = writableCalendars()
+        selectedCalendarId()?.let { id -> return calendars.firstOrNull { it.id == id } }
+        return calendars.firstOrNull { it.dedicated }
+    }
+
     private fun writableCalendar(): ProviderCalendar {
-        findWritableCalendar(preferDedicated = true)?.takeIf { it.dedicated }?.let { return it }
+        val calendars = writableCalendars()
+        selectedCalendarId()?.let { id ->
+            val chosen = calendars.firstOrNull { it.id == id }
+                ?: throw IllegalStateException("The chosen calendar is unavailable")
+            return chosen.copy(dedicated = true)
+        }
+        calendars.firstOrNull { it.dedicated }?.let { return it }
         runCatching { createDedicatedCalendar() }
-        return findWritableCalendar(preferDedicated = true)
+        return writableCalendars().let { all -> all.firstOrNull { it.dedicated } ?: all.firstOrNull() }
             ?: throw IllegalStateException("No writable calendar is available")
     }
 
-    private fun findWritableCalendar(preferDedicated: Boolean): ProviderCalendar? {
+    private fun dedicatedNames() = setOf(CALENDAR_NAME, defaultCalendarName)
+
+    private fun writableCalendars(): List<ProviderCalendar> {
         val calendars = mutableListOf<ProviderCalendar>()
+        val names = dedicatedNames()
         val cursor = resolver.query(
             CalendarContract.Calendars.CONTENT_URI,
-            arrayOf(CalendarContract.Calendars._ID, CalendarContract.Calendars.CALENDAR_DISPLAY_NAME),
+            arrayOf(CalendarContract.Calendars._ID, CalendarContract.Calendars.CALENDAR_DISPLAY_NAME, CalendarContract.Calendars.ACCOUNT_NAME),
             "${CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL}>=? AND ${CalendarContract.Calendars.VISIBLE}=1",
             arrayOf(CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR.toString()),
             null,
         ) ?: throw IllegalStateException("Calendar provider query failed")
         cursor.use {
-            while (cursor.moveToNext()) calendars += ProviderCalendar(cursor.getLong(0), cursor.getString(1) == CALENDAR_NAME)
+            while (cursor.moveToNext()) {
+                val title = cursor.getString(1).orEmpty()
+                calendars += ProviderCalendar(cursor.getLong(0), title in names, title, cursor.getString(2).orEmpty())
+            }
         }
-        return if (preferDedicated) calendars.firstOrNull { it.dedicated } ?: calendars.firstOrNull() else calendars.firstOrNull()
+        return calendars
     }
 
-    private fun createDedicatedCalendar() {
+    private fun createDedicatedCalendar(): Long {
         val accountName = context.packageName
+        val name = defaultCalendarName
         val values = ContentValues().apply {
             put(CalendarContract.Calendars.ACCOUNT_NAME, accountName)
             put(CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL)
-            put(CalendarContract.Calendars.NAME, CALENDAR_NAME)
-            put(CalendarContract.Calendars.CALENDAR_DISPLAY_NAME, CALENDAR_NAME)
+            put(CalendarContract.Calendars.NAME, name)
+            put(CalendarContract.Calendars.CALENDAR_DISPLAY_NAME, name)
             put(CalendarContract.Calendars.CALENDAR_COLOR, 0xff7b1fa2.toInt())
             put(CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL, CalendarContract.Calendars.CAL_ACCESS_OWNER)
             put(CalendarContract.Calendars.OWNER_ACCOUNT, accountName)
@@ -183,7 +233,8 @@ class CalendarProviderAdapter(private val context: Context) : CalendarGateway {
             .appendQueryParameter(CalendarContract.Calendars.ACCOUNT_NAME, accountName)
             .appendQueryParameter(CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL)
             .build()
-        requireNotNull(resolver.insert(uri, values)) { "Unable to create Shifts calendar" }
+        val created = requireNotNull(resolver.insert(uri, values)) { "Unable to create Shifts calendar" }
+        return created.lastPathSegment?.toLongOrNull() ?: error("Unable to create Shifts calendar")
     }
 
     private fun targets(shift: ShiftEntity): List<EventTarget> {
@@ -199,7 +250,7 @@ class CalendarProviderAdapter(private val context: Context) : CalendarGateway {
 
     private fun shiftUri(id: String) = "$SHIFT_URI_PREFIX$id"
     private fun syncIdentifier(id: String) = "livetracker:$id"
-    private data class ProviderCalendar(val id: Long, val dedicated: Boolean)
+    private data class ProviderCalendar(val id: Long, val dedicated: Boolean, val title: String, val account: String)
     private data class ProviderEvent(val id: Long, val title: String, val start: Long, val end: Long, val appUri: String?)
     private data class EventTarget(val title: String, val start: Long, val end: Long)
 

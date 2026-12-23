@@ -46,7 +46,7 @@ struct ShiftView: View {
                             .multilineTextAlignment(.center)
 
                         Button {
-                            editor.presentNewShift(referenceDate: editor.selectedMonth)
+                            editor.presentNewShift(in: editor.selectedMonth)
                         } label: {
                             Label("Lägg till pass", systemImage: "plus")
                         }
@@ -65,7 +65,7 @@ struct ShiftView: View {
                     MonthlyShiftSummary(
                         shiftCount: monthShifts.count,
                         hours: hours.total,
-                        earnings: viewModel.totalEarningsForShifts(monthShifts, within: month),
+                        earnings: month.map { viewModel.expectedEarnings(for: monthShifts, in: $0) } ?? 0,
                         breakdown: breakdown(for: monthShifts, hours: hours)
                     )
                 }
@@ -73,7 +73,11 @@ struct ShiftView: View {
                 ForEach(grouped(monthShifts), id: \.day) { group in
                     Section {
                         ForEach(group.shifts) { shift in
-                            ShiftRow(shift: shift, earnings: viewModel.earningsForFullShift(shift))
+                            ShiftRow(
+                                shift: shift,
+                                shiftType: viewModel.dominantType(for: shift),
+                                earnings: viewModel.earningsForFullShift(shift)
+                            )
                                 .accessibilityIdentifier("shifts.row")
                                 .contentShape(Rectangle())
                                 .onTapGesture { editor.edit(shift) }
@@ -90,7 +94,7 @@ struct ShiftView: View {
                                 }
                         }
                     } header: {
-                        Text(group.day, format: .dateTime.weekday(.wide).month(.abbreviated).day())
+                        Text(group.day, format: SwedishMarket.dateFormat().weekday(.wide).month(.abbreviated).day())
                     }
                 }
             }
@@ -104,7 +108,7 @@ struct ShiftView: View {
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button {
-                    editor.presentNewShift(referenceDate: editor.selectedMonth)
+                    editor.presentNewShift(in: editor.selectedMonth)
                 } label: {
                     Image(systemName: "plus")
                 }
@@ -124,7 +128,7 @@ struct ShiftView: View {
             )
             await Task.yield()
             if requestedLink != nil, !openRequestedShift() {
-                editor.errorMessage = "Arbetspasset från kalenderlänken kunde inte hittas."
+                editor.errorMessage = String(localized: "Arbetspasset från kalenderlänken kunde inte hittas.")
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
@@ -190,7 +194,7 @@ private extension ShiftView {
 
     func breakdown(for shifts: [Shift], hours hoursByType: HoursByShiftType) -> [ShiftTypeBreakdown] {
         let shiftCounts = Dictionary(grouping: shifts) {
-            $0.dominantShiftType ?? .day
+            viewModel.dominantType(for: $0)
         }.mapValues { $0.count }
 
         return ShiftType.allCases.compactMap { type in
@@ -219,7 +223,7 @@ private struct MonthNavigator: View {
 
             Spacer()
 
-            Text(selectedMonth, format: .dateTime.month(.wide).year())
+            Text(selectedMonth, format: SwedishMarket.dateFormat().month(.wide).year())
                 .font(.headline)
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
@@ -259,14 +263,14 @@ private struct MonthlyShiftSummary: View {
                     Divider()
                     metric(title: "Timmar", value: formattedHours(hours))
                     Divider()
-                    metric(title: "Intjänat", value: SwedishMarket.currencyWithOre(earnings))
+                    metric(title: "Beräknat", value: SwedishMarket.currencyWithOre(earnings))
                         .privacySensitive()
                 }
 
                 VStack(spacing: 10) {
                     LabeledContent("Pass", value: shiftCount.formatted(.number.locale(SwedishMarket.locale)))
                     LabeledContent("Timmar", value: formattedHours(hours))
-                    LabeledContent("Intjänat", value: SwedishMarket.currencyWithOre(earnings))
+                    LabeledContent("Beräknat", value: SwedishMarket.currencyWithOre(earnings))
                         .privacySensitive()
                 }
             }
@@ -330,7 +334,7 @@ private struct MonthlyShiftSummary: View {
     }
 }
 
-private extension HoursByShiftType {
+extension HoursByShiftType {
     func hours(for type: ShiftType) -> Double {
         switch type {
         case .day: day
@@ -345,12 +349,9 @@ private extension HoursByShiftType {
 
 private struct ShiftRow: View {
     let shift: Shift
+    let shiftType: ShiftType
     let earnings: Decimal
     @Environment(\.redactionReasons) private var redactionReasons
-
-    private var shiftType: ShiftType {
-        shift.dominantShiftType ?? .day
-    }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -389,7 +390,8 @@ private struct ShiftRow: View {
     }
 
     private var timeRange: String {
-        "\(shift.start.formatted(.dateTime.locale(SwedishMarket.locale).hour().minute())) - \(shift.end.formatted(.dateTime.locale(SwedishMarket.locale).hour().minute()))"
+        let format = SwedishMarket.dateFormat(locale: SwedishMarket.locale).hour().minute()
+        return "\(shift.start.formatted(format)) - \(shift.end.formatted(format))"
     }
 
     private var durationText: String {
@@ -412,7 +414,7 @@ private struct ShiftRow: View {
     }
 }
 
-private extension ShiftType {
+extension ShiftType {
     var systemImage: String {
         switch self {
         case .day: "sun.max"

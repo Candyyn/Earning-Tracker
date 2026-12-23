@@ -38,7 +38,7 @@ struct TaxRefundView: View {
                     ContentUnavailableView(
                         "Inga inkomster att uppskatta",
                         systemImage: "calendar.badge.exclamationmark",
-                        description: Text("Lägg till pass under \(viewModel.selectedIncomeYear) för att skapa en uppskattning.")
+                        description: Text("Lägg till pass under \(String(viewModel.selectedIncomeYear)) för att skapa en uppskattning.")
                     )
                 }
             }
@@ -88,7 +88,7 @@ struct TaxRefundView: View {
 
     private func trackedDataSection(_ forecast: TaxRefundForecast) -> some View {
         Section("Spårade data") {
-            LabeledContent("Månader med pass", value: String(localized: "\(forecast.trackedMonthCount) av 12"))
+            LabeledContent("Månader med inkomst", value: String(localized: "\(forecast.trackedMonthCount) av 12"))
             LabeledContent("Bruttolön") {
                 Text(SwedishMarket.currencyWithOre(forecast.earnings.grossPay))
                     .privacySensitive()
@@ -122,7 +122,7 @@ struct TaxRefundView: View {
 
     private var assumptionsSection: some View {
         Section {
-            Label("Endast pass sparade i LiveTracker ingår.", systemImage: "calendar")
+            Label("Pass sparade i LiveTracker ingår. En månadslön räknas som hel lön från månaden med ditt första pass.", systemImage: "calendar")
             Label("Dragen skatt uppskattas från skatteinställningen i respektive löneperiod.", systemImage: "percent")
             Label("Slutlig skatt använder Skatteverkets regler för året med 32-36 % kombinerad lokal skatt.", systemImage: "building.columns")
             Label("Ålder, kommun, kyrkotillhörighet, andra arbetsgivare, förmåner, avdrag och kapitalinkomster ingår inte.", systemImage: "exclamationmark.circle")

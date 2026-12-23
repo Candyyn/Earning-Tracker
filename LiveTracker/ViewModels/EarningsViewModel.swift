@@ -35,6 +35,10 @@ final class EarningsViewModel {
         self.calculator = calculator
         self.calendarSync = calendarSync
         self.legacyDefaults = legacyDefaults
+        settingsVM.setSchedule(
+            hours: { [weak self] in self?.scheduledHours(in: $0) ?? 0 },
+            revision: { [weak shiftRepository] in shiftRepository?.revision ?? 0 }
+        )
         calendarSync.setCalendarChangeHandler { [weak self] in
             self?.scheduleCalendarRefresh()
         }
@@ -145,20 +149,25 @@ final class EarningsViewModel {
     
     // MARK: - Proxies for UI
     
-    func hourlyRate(for date: Date) -> Decimal {
-        calculator.hourlyRate(for: date, calendar: SwedishMarket.calendar) { [weak self] d in
-            self?.settingsVM.paySettings(for: d)
-        }
+    private var paySettingsProvider: (Date) -> PaySettings? {
+        { [settingsVM] in settingsVM.paySettings(for: $0) }
     }
-    
+
     func currentType(for date: Date) -> ShiftType {
-        calculator.currentType(for: date, calendar: SwedishMarket.calendar)
+        calculator.currentType(for: date, calendar: SwedishMarket.calendar, paySettingsProvider: paySettingsProvider)
+    }
+
+    /// The type shown for a shift. Worked out from the current settings, so it
+    /// follows changes to the OB hours.
+    func dominantType(for shift: Shift) -> ShiftType {
+        Shift.calculateDominantType(
+            start: shift.start,
+            end: shift.end,
+            holidayService: shiftRepository.holidayService
+        ) { settingsVM.paySettings(for: $0)?.obWindows ?? .standard }
     }
     
     func earningsForFullShift(_ shift: Shift) -> Decimal {
-        let paySettingsProvider: (Date) -> PaySettings? = { [weak self] date in
-            self?.settingsVM.paySettings(for: date)
-        }
         return calculator.earningsForFullShift(shift, calendar: SwedishMarket.calendar, paySettingsProvider: paySettingsProvider)
     }
     
@@ -166,10 +175,6 @@ final class EarningsViewModel {
     
     /// Net earnings of `shifts`, counting only hours inside `interval` when given.
     func totalEarningsForShifts(_ shifts: [Shift], within interval: DateInterval? = nil) -> Decimal {
-        let paySettingsProvider: (Date) -> PaySettings? = { [weak self] date in
-            self?.settingsVM.paySettings(for: date)
-        }
-        
         return shifts.reduce(0) { total, shift in
             total + calculator.breakdown(
                 for: shift,
@@ -181,18 +186,36 @@ final class EarningsViewModel {
         }
     }
 
+    /// Net pay a whole month is expected to give: its shifts, and with a
+    /// monthly salary whatever is left of the salary.
+    func expectedEarnings(for shifts: [Shift], in month: DateInterval) -> Decimal {
+        totalEarningsForShifts(shifts, within: month)
+            + settingsVM.unscheduledSalary(in: WorkMonth(containing: month.start)).netPay
+    }
+
+    /// Paid hours of every shift inside `interval`.
+    private func scheduledHours(in interval: DateInterval) -> Double {
+        let shifts = (try? shiftRepository.shifts(from: interval.start, to: interval.end)) ?? []
+        return shifts.reduce(0) { total, shift in
+            calculator.workSegments(for: shift, workedUntil: shift.end).reduce(total) { sum, segment in
+                let start = max(segment.start, interval.start)
+                let end = min(segment.end, interval.end)
+                return start < end ? sum + end.timeIntervalSince(start) / 3600 : sum
+            }
+        }
+    }
+
     /// Worked hours per OB type, counting only hours inside `interval` when given.
     func workedHoursByType(for shifts: [Shift], within interval: DateInterval? = nil) -> HoursByShiftType {
         var hoursByType = HoursByShiftType()
-        
         for shift in shifts {
             for segment in calculator.workSegments(for: shift, workedUntil: shift.end) {
                 var current = interval.map { max(segment.start, $0.start) } ?? segment.start
                 let segmentEnd = interval.map { min(segment.end, $0.end) } ?? segment.end
                 while current < segmentEnd {
-                    let boundary = calculator.nextRateBoundary(after: current, calendar: SwedishMarket.calendar)
+                    let boundary = calculator.nextRateBoundary(after: current, calendar: SwedishMarket.calendar, paySettingsProvider: paySettingsProvider)
                     let segEnd = min(boundary, segmentEnd)
-                    let type = calculator.currentType(for: current, calendar: SwedishMarket.calendar)
+                    let type = calculator.currentType(for: current, calendar: SwedishMarket.calendar, paySettingsProvider: paySettingsProvider)
                     let seconds = segEnd.timeIntervalSince(current)
                     hoursByType.add(hours: seconds / 3600.0, for: type)
                     current = segEnd

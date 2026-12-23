@@ -62,6 +62,109 @@ struct TrackingAndSyncTests {
         #expect(deps.viewModel.workedHoursByType(for: [shift], within: february).total == 6)
     }
 
+    @Test func expectedMonthIncludesShiftsStillToComeButEarnedDoesNot() throws {
+        let deps = try makeDependencies(now: try date(2026, 6, 15, 20))
+        let worked = Shift(start: try date(2026, 6, 15, 8), end: try date(2026, 6, 15, 16))
+        let planned = Shift(start: try date(2026, 6, 16, 8), end: try date(2026, 6, 16, 16))
+        try deps.viewModel.shiftRepository.insert(worked)
+        try deps.viewModel.shiftRepository.insert(planned)
+        try deps.viewModel.shiftRepository.refreshShifts(referenceDate: deps.clock.now)
+        deps.viewModel.trackerService.invalidateCache()
+
+        let earned = deps.viewModel.currentEarnings
+        let expected = deps.viewModel.totalEarningsForShifts(
+            deps.viewModel.currentMonthShifts,
+            within: deps.viewModel.shiftRepository.currentMonthInterval
+        )
+        #expect(earned > 0)
+        #expect(earned == deps.viewModel.earningsForFullShift(worked))
+        #expect(expected == earned + deps.viewModel.earningsForFullShift(planned))
+    }
+
+    // MARK: - Monthly salary
+
+    @Test func aMonthAlwaysGivesTheFullSalaryHoweverMuchIsScheduled() throws {
+        let deps = try makeSalaryDependencies(now: try date(2026, 7, 10, 12))
+        let july = WorkMonth(year: 2026, month: 7).interval
+        // Flat 30 % tax on 33 000.
+        let net: Decimal = 23_100
+        #expect(try expected(deps, july) == net)
+
+        // One shift earns its share of July's 184 normal hours, not all of it.
+        let first = Shift(start: try date(2026, 7, 1, 8), end: try date(2026, 7, 1, 16))
+        try deps.viewModel.shiftRepository.insert(first)
+        #expect(isClose(deps.viewModel.earningsForFullShift(first), net * 8 / 184))
+        #expect(isClose(try expected(deps, july), net))
+
+        // More hours than normal still add up to the salary.
+        for day in 2...31 where !calendar.isDateInWeekend(try date(2026, 7, day, 12)) {
+            try deps.viewModel.shiftRepository.insert(
+                Shift(start: try date(2026, 7, day, 8), end: try date(2026, 7, day, 18))
+            )
+        }
+        #expect(isClose(deps.viewModel.earningsForFullShift(first), net * 8 / 228))
+        #expect(isClose(try expected(deps, july), net))
+        #expect(isClose(deps.viewModel.totalEarningsForShifts(try shifts(deps, july), within: july), net))
+    }
+
+    @Test func obIsPaidOnTopOfTheSalary() throws {
+        let deps = try makeSalaryDependencies(now: try date(2026, 7, 10, 12))
+        let july = WorkMonth(year: 2026, month: 7).interval
+        // Two evening hours, each a 600th of the salary.
+        try deps.viewModel.shiftRepository.insert(Shift(start: try date(2026, 7, 1, 16), end: try date(2026, 7, 1, 20)))
+        #expect(isClose(try expected(deps, july), 23_100 + 2 * 55 * .exact("0.7")))
+    }
+
+    @Test func aRaiseInsideAMonthSplitsTheSalaryByDays() throws {
+        let deps = try makeSalaryDependencies(now: try date(2026, 7, 10, 12))
+        let settings = deps.viewModel.settingsVM
+        let newID = try #require(settings.createPayPeriod(referenceDate: try date(2026, 5, 10, 12)))
+        settings.updateStartDate(for: newID, to: try date(2026, 6, 16, 0))
+        settings.updateMonthlySalary(for: newID, to: 36_000)
+        let june = WorkMonth(year: 2026, month: 6).interval
+        #expect(isClose(try expected(deps, june), (16_500 + 18_000) * .exact("0.7")))
+    }
+
+    @Test func salaryCountsInMonthsOffForTheTaxForecast() throws {
+        let now = try date(2026, 7, 10, 12)
+        let deps = try makeSalaryDependencies(now: now)
+        try deps.viewModel.shiftRepository.insert(Shift(start: try date(2026, 5, 4, 8), end: try date(2026, 5, 4, 16)))
+        let refund = TaxRefundViewModel(earningsViewModel: deps.viewModel, now: now)
+        refund.load()
+        // May, June and July; nothing before the first shift or after now.
+        #expect(refund.forecast?.trackedMonthCount == 3)
+        #expect(isClose(try #require(refund.forecast).earnings.grossPay, 99_000))
+    }
+
+    @Test func normalWorkingDaysLeaveOutHolidays() {
+        let expected = [1: 20, 2: 20, 3: 22, 4: 20, 5: 19, 6: 21, 7: 23, 12: 20]
+        for (month, days) in expected {
+            #expect(SwedishWorkdays.count(in: WorkMonth(year: 2026, month: month).interval) == days, "month \(month)")
+        }
+    }
+
+    private func makeSalaryDependencies(now: Date) throws -> Dependencies {
+        let deps = try makeDependencies(now: now)
+        let settings = deps.viewModel.settingsVM
+        let id = try #require(settings.settings.first?.id)
+        settings.updatePayType(for: id, to: .monthly)
+        settings.updateMonthlySalary(for: id, to: 33_000)
+        settings.updateTaxMode(for: id, to: .flat)
+        return deps
+    }
+
+    private func shifts(_ deps: Dependencies, _ month: DateInterval) throws -> [Shift] {
+        try deps.viewModel.shifts(from: month.start, to: month.end)
+    }
+
+    private func expected(_ deps: Dependencies, _ month: DateInterval) throws -> Decimal {
+        deps.viewModel.expectedEarnings(for: try shifts(deps, month), in: month)
+    }
+
+    private func isClose(_ lhs: Decimal, _ rhs: Decimal) -> Bool {
+        abs((lhs - rhs).doubleValue) < 0.001
+    }
+
     @Test func hourlyRateIsZeroBetweenShifts() throws {
         let deps = try makeDependencies(now: try date(2026, 6, 15, 20))
         try deps.viewModel.shiftRepository.insert(Shift(start: try date(2026, 6, 15, 8), end: try date(2026, 6, 15, 16)))
@@ -131,7 +234,37 @@ struct TrackingAndSyncTests {
         #expect(coordinator.state == .connected)
     }
 
+    @Test func disconnectingDuringASyncStaysDisconnected() async throws {
+        let service = MockCalendarService(authorizationStatus: .fullAccess)
+        let coordinator = CalendarSyncCoordinator(calendarService: service, defaults: makeDefaults())
+        try await coordinator.connect()
+
+        let sync = Task {
+            try await coordinator.performSync { try await Task.sleep(for: .milliseconds(100)) }
+        }
+        try await Task.sleep(for: .milliseconds(20))
+        // Opening Settings mid-sync refreshes the state and must not hide the sync.
+        coordinator.refreshAuthorizationState()
+        #expect(coordinator.state == .syncing)
+
+        coordinator.disconnect()
+        try await sync.value
+        #expect(coordinator.state == .disconnected)
+    }
+
     // MARK: - Calendar choice
+
+    @Test func calendarsWithTheSameTitleCanBeSwitchedBetween() async throws {
+        let deps = try makeDependencies(now: try date(2026, 6, 15, 9))
+        deps.calendarService.calendars.append(
+            CalendarChoice(id: "second", title: "Arbetspass", accountTitle: "iCloud")
+        )
+        try await deps.viewModel.connectCalendar()
+
+        try await deps.viewModel.selectCalendar(identifier: "second")
+
+        #expect(deps.viewModel.calendarSync.selectedCalendarIdentifier == "second")
+    }
 
     @Test func switchingCalendarsUploadsShiftsToTheNewOne() async throws {
         let deps = try makeDependencies(now: try date(2026, 6, 15, 9))
@@ -159,6 +292,7 @@ struct TrackingAndSyncTests {
     @Test func unchosenCalendarIsReportedAsNeedingAChoice() async throws {
         let service = MockCalendarService(authorizationStatus: .fullAccess)
         service.selectedCalendarTitle = nil
+        service.selectedCalendarIdentifier = nil
         let coordinator = CalendarSyncCoordinator(calendarService: service, defaults: makeDefaults())
         try await coordinator.connect()
         #expect(coordinator.needsCalendarChoice)

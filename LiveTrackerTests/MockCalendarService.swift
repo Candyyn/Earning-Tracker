@@ -25,6 +25,7 @@ final class MockCalendarService: CalendarProviding {
     var calendarChanged = false
     var calendars: [CalendarChoice] = [CalendarChoice(id: "mock-calendar", title: "Arbetspass", accountTitle: "iCloud")]
     var selectedCalendarTitle: String? = "Arbetspass"
+    var selectedCalendarIdentifier: String? = "mock-calendar"
 
     func acknowledgeCalendarChange() {
         calendarChanged = false
@@ -34,9 +35,11 @@ final class MockCalendarService: CalendarProviding {
 
     func selectCalendar(identifier: String?) throws {
         let title = calendars.first { $0.id == identifier }?.title ?? "Arbetspass"
-        if title != selectedCalendarTitle || identifier == nil {
+        let id = identifier ?? "mock-created-calendar"
+        if id != selectedCalendarIdentifier {
             calendarChanged = true
         }
+        selectedCalendarIdentifier = id
         selectedCalendarTitle = title
     }
 

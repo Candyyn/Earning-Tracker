@@ -1,12 +1,14 @@
 package studio.magnusson.livetracker.data
 
 import androidx.room.withTransaction
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import studio.magnusson.livetracker.domain.EarningsCalculator
 import java.time.Instant
 import java.time.YearMonth
-import java.time.ZoneId
 
 class CalendarSyncRepository(
     private val database: LiveTrackerDatabase,
@@ -15,15 +17,45 @@ class CalendarSyncRepository(
 ) {
     private val dao = database.shiftDao()
 
-    suspend fun save(shift: ShiftEntity): ShiftEntity = withContext(Dispatchers.IO) {
+    /**
+     * Held by everything that changes the calendar or its links. Overlapping
+     * syncs could otherwise export a shift twice or bring a deleted one back.
+     */
+    private val mutex = Mutex()
+
+    private suspend fun <T> exclusively(block: suspend CoroutineScope.() -> T): T =
+        mutex.withLock { withContext(Dispatchers.IO, block) }
+
+    suspend fun save(shift: ShiftEntity): ShiftEntity = exclusively {
         val link = adapter.save(shift)
         shift.copy(calendarEventId = link.eventIds, calendarSyncIdentifier = link.syncIdentifier)
     }
 
-    suspend fun delete(shift: ShiftEntity) = withContext(Dispatchers.IO) { adapter.delete(shift) }
+    /** Deletes the shift from the calendar and the app, so no sync can run in between. */
+    suspend fun delete(shift: ShiftEntity) = exclusively {
+        adapter.delete(shift)
+        dao.delete(shift)
+    }
 
-    suspend fun synchronize(reference: Instant = Instant.now()) = withContext(Dispatchers.IO) {
-        val zone = ZoneId.systemDefault()
+    suspend fun availableCalendars(): List<CalendarChoice> = withContext(Dispatchers.IO) { adapter.availableCalendars() }
+
+    suspend fun createShiftsCalendar(): Long = withContext(Dispatchers.IO) { adapter.createShiftsCalendar() }
+
+    suspend fun currentCalendarTitle(): String? = withContext(Dispatchers.IO) { adapter.currentCalendarTitle() }
+
+    /**
+     * Switches calendars by running [select]. With [forgetLinks] the next sync
+     * uploads every shift to the new calendar and imports what is already
+     * there; the old calendar is left untouched. No sync may see the new
+     * calendar with the old links: it would take every shift for deleted.
+     */
+    suspend fun switchCalendar(forgetLinks: Boolean, select: suspend () -> Unit) = exclusively {
+        if (forgetLinks) dao.clearCalendarLinks()
+        select()
+    }
+
+    suspend fun synchronize(reference: Instant = Instant.now()) = exclusively {
+        val zone = calculator.zone
         val month = YearMonth.from(reference.atZone(zone))
         val start = month.minusMonths(1).atDay(1).atStartOfDay(zone).toInstant()
         val end = month.plusMonths(2).atDay(1).atStartOfDay(zone).toInstant()

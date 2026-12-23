@@ -195,7 +195,7 @@ struct LiveTrackerTests {
         let calculator = EarningsCalculator(holidayService: HolidayService())
         let date = createDate(year: 2027, month: 1, day: 1, hour: 10, minute: 0)
 
-        #expect(calculator.currentType(for: date, calendar: .current) == .holidayMajor)
+        #expect(calculator.currentType(for: date, calendar: .current) { _ in nil } == .holidayMajor)
     }
 
     @Test func zeroHourlyRateClearsEveryCalculatedRate() {

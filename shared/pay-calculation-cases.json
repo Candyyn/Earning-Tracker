@@ -1,5 +1,5 @@
 {
-  "description": "Pay calculation cases both apps must agree on. Times are local Europe/Stockholm. Settings: standard OB divisors (monthly salary = hourly x 160; / 600 evening, / 400 night, / 300 weekend and holiday A, / 150 holiday B), flat tax. Amounts in SEK, compared to within 0.01.",
+  "description": "Pay calculation cases both apps must agree on. Times are local Europe/Stockholm. Settings: standard OB hours unless a pay period has obWindows (dayStart, eveningStart and nightStart in minutes after midnight; weekendStart and weekendEnd in minutes after Monday 00:00), standard OB divisors (monthly salary = hourly x 160; / 600 evening, / 400 night, / 300 weekend and holiday A, / 150 holiday B), flat tax. Amounts in SEK, compared to within 0.01.",
   "settings": {
     "vacationRate": "0.125",
     "flatTaxRate": "0.30"
@@ -67,6 +67,63 @@
       ],
       "shift": { "start": "2026-06-15T11:00", "end": "2026-06-15T13:00" },
       "expected": { "grossPay": "300", "vacationPay": "37.50", "netPay": "236.25" }
+    },
+    {
+      "name": "custom OB hours with night crossing midnight",
+      "payPeriods": [
+        { "hourlyRate": "100", "start": "2020-01-01T00:00", "end": "2030-01-01T00:00", "obWindows": { "dayStart": 360, "eveningStart": 1140, "nightStart": 1320, "weekendStart": 6900, "weekendEnd": 10500 } }
+      ],
+      "shift": { "start": "2026-06-15T18:00", "end": "2026-06-16T07:00" },
+      "expected": { "grossPay": "1700", "vacationPay": "212.50", "netPay": "1338.75" }
+    },
+    {
+      "name": "custom weekend starts friday evening",
+      "payPeriods": [
+        { "hourlyRate": "100", "start": "2020-01-01T00:00", "end": "2030-01-01T00:00", "obWindows": { "dayStart": 360, "eveningStart": 1140, "nightStart": 1320, "weekendStart": 6900, "weekendEnd": 10500 } }
+      ],
+      "shift": { "start": "2026-06-12T18:00", "end": "2026-06-12T20:00" },
+      "expected": { "grossPay": "253.33", "vacationPay": "31.67", "netPay": "199.50" }
+    },
+    {
+      "name": "custom weekend ends monday morning",
+      "payPeriods": [
+        { "hourlyRate": "100", "start": "2020-01-01T00:00", "end": "2030-01-01T00:00", "obWindows": { "dayStart": 360, "eveningStart": 1140, "nightStart": 1320, "weekendStart": 6900, "weekendEnd": 10500 } }
+      ],
+      "shift": { "start": "2026-06-15T06:00", "end": "2026-06-15T08:00" },
+      "expected": { "grossPay": "253.33", "vacationPay": "31.67", "netPay": "199.50" }
+    },
+    {
+      "name": "custom evening starts on a quarter hour",
+      "payPeriods": [
+        { "hourlyRate": "100", "start": "2020-01-01T00:00", "end": "2030-01-01T00:00", "obWindows": { "dayStart": 480, "eveningStart": 1095, "nightStart": 0, "weekendStart": 7200, "weekendEnd": 10080 } }
+      ],
+      "shift": { "start": "2026-06-15T18:00", "end": "2026-06-15T19:00" },
+      "expected": { "grossPay": "120", "vacationPay": "15", "netPay": "94.50" }
+    },
+    {
+      "name": "OB hours change with the pay period mid-shift",
+      "payPeriods": [
+        { "hourlyRate": "100", "start": "2020-01-01T00:00", "end": "2026-06-15T20:00" },
+        { "hourlyRate": "100", "start": "2026-06-15T20:00", "end": "2030-01-01T00:00", "obWindows": { "dayStart": 480, "eveningStart": 1080, "nightStart": 1200, "weekendStart": 7200, "weekendEnd": 10080 } }
+      ],
+      "shift": { "start": "2026-06-15T19:00", "end": "2026-06-15T21:00" },
+      "expected": { "grossPay": "266.67", "vacationPay": "33.33", "netPay": "210" }
+    },
+    {
+      "name": "evening is unused when night starts at the same time",
+      "payPeriods": [
+        { "hourlyRate": "100", "start": "2020-01-01T00:00", "end": "2030-01-01T00:00", "obWindows": { "dayStart": 360, "eveningStart": 1200, "nightStart": 1200, "weekendStart": 7200, "weekendEnd": 10080 } }
+      ],
+      "shift": { "start": "2026-06-15T19:00", "end": "2026-06-15T21:00" },
+      "expected": { "grossPay": "240", "vacationPay": "30", "netPay": "189" }
+    },
+    {
+      "name": "OB start inside the skipped spring DST hour",
+      "payPeriods": [
+        { "hourlyRate": "100", "start": "2020-01-01T00:00", "end": "2030-01-01T00:00", "obWindows": { "dayStart": 150, "eveningStart": 1080, "nightStart": 0, "weekendStart": 7200, "weekendEnd": 8640 } }
+      ],
+      "shift": { "start": "2026-03-29T01:30", "end": "2026-03-29T03:30" },
+      "expected": { "grossPay": "120", "vacationPay": "15", "netPay": "94.50" }
     }
   ]
 }

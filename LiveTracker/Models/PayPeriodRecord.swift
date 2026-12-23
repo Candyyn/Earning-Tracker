@@ -16,6 +16,17 @@ final class PayPeriodRecord {
     var expectedMonthlyHours: Decimal
     var obProfileRaw: String
     var customOB: OBSupplements
+    // Added after the first release of this model; the defaults let existing
+    // stores migrate automatically.
+    var obDayStart: Int = 480
+    var obEveningStart: Int = 1080
+    var obNightStart: Int = 0
+    var obWeekendStart: Int = 7200
+    var obWeekendEnd: Int = 10080
+    var payTypeRaw: String = "hourly"
+    var monthlySalary: Decimal = 0
+    /// Zero until saved by a version that has the setting.
+    var employmentRate: Decimal = 0
 
     init(_ settings: PaySettings) {
         id = settings.id
@@ -29,6 +40,10 @@ final class PayPeriodRecord {
         expectedMonthlyHours = settings.expectedMonthlyHours
         obProfileRaw = settings.obProfile.rawValue
         customOB = settings.customOB
+        obWindows = settings.obWindows
+        payTypeRaw = settings.payType.rawValue
+        monthlySalary = settings.monthlySalary
+        employmentRate = settings.employmentRate
     }
 
     func update(from settings: PaySettings) {
@@ -42,19 +57,49 @@ final class PayPeriodRecord {
         expectedMonthlyHours = settings.expectedMonthlyHours
         obProfileRaw = settings.obProfile.rawValue
         customOB = settings.customOB
+        obWindows = settings.obWindows
+        payTypeRaw = settings.payType.rawValue
+        monthlySalary = settings.monthlySalary
+        employmentRate = settings.employmentRate
+    }
+
+    private var obWindows: OBWindows {
+        get {
+            OBWindows(
+                dayStart: obDayStart,
+                eveningStart: obEveningStart,
+                nightStart: obNightStart,
+                weekendStart: obWeekendStart,
+                weekendEnd: obWeekendEnd
+            )
+        }
+        set {
+            obDayStart = newValue.dayStart
+            obEveningStart = newValue.eveningStart
+            obNightStart = newValue.nightStart
+            obWeekendStart = newValue.weekendStart
+            obWeekendEnd = newValue.weekendEnd
+        }
     }
 
     @MainActor var paySettings: PaySettings {
+        let payType = PayType(rawValue: payTypeRaw) ?? .hourly
         var settings = PaySettings(
             id: id,
+            payType: payType,
             hourlyRate: hourlyRate,
+            monthlySalary: monthlySalary,
             vacationBonusRate: vacationBonusRate,
             taxMode: TaxMode(rawValue: taxModeRaw) ?? .table,
             taxRate: taxRate,
             municipalTaxRate: municipalTaxRate,
             expectedMonthlyHours: expectedMonthlyHours,
+            employmentRate: employmentRate > 0
+                ? employmentRate
+                : PaySettings.employmentRate(payType: payType, monthlyHours: expectedMonthlyHours),
             obProfile: OBProfile(rawValue: obProfileRaw) ?? .monthlySalaryDivisors,
             customOB: customOB,
+            obWindows: obWindows,
             startRange: startRange,
             endRange: endRange
         )
@@ -69,6 +114,8 @@ protocol PaySettingsStoring: AnyObject {
     /// The stored periods, or an empty array when none have been saved yet.
     func load() throws -> [PaySettings]
     func save(_ settings: [PaySettings]) throws
+    func loadMonthHours() throws -> [WorkMonth: Decimal]
+    func saveMonthHours(_ hours: [WorkMonth: Decimal]) throws
 }
 
 @MainActor
@@ -100,6 +147,26 @@ final class SwiftDataPaySettingsStore: PaySettingsStoring {
         }
         try modelContext.save()
     }
+
+    func loadMonthHours() throws -> [WorkMonth: Decimal] {
+        let records = try modelContext.fetch(FetchDescriptor<MonthHoursRecord>())
+        return Dictionary(records.map { (WorkMonth(key: $0.monthKey), $0.hours) }) { first, _ in first }
+    }
+
+    func saveMonthHours(_ hours: [WorkMonth: Decimal]) throws {
+        var remaining = hours
+        for record in try modelContext.fetch(FetchDescriptor<MonthHoursRecord>()) {
+            if let value = remaining.removeValue(forKey: WorkMonth(key: record.monthKey)) {
+                record.hours = value
+            } else {
+                modelContext.delete(record)
+            }
+        }
+        for (month, value) in remaining {
+            modelContext.insert(MonthHoursRecord(month: month, hours: value))
+        }
+        try modelContext.save()
+    }
 }
 
 /// Keeps pay periods in memory only; used by tests and previews.
@@ -113,4 +180,8 @@ final class InMemoryPaySettingsStore: PaySettingsStoring {
 
     func load() throws -> [PaySettings] { stored }
     func save(_ settings: [PaySettings]) throws { stored = settings }
+
+    private var monthHours: [WorkMonth: Decimal] = [:]
+    func loadMonthHours() throws -> [WorkMonth: Decimal] { monthHours }
+    func saveMonthHours(_ hours: [WorkMonth: Decimal]) throws { monthHours = hours }
 }

@@ -47,6 +47,10 @@ final class CalendarManager: CalendarProviding {
     private enum LegacyBreakTitle {
         static let paid = "Rast (betald)"
         static let unpaid = "Rast (obetald)"
+
+        static func matches(_ event: EKEvent) -> Bool {
+            event.title == paid || event.title == unpaid
+        }
     }
 
     init(defaults: UserDefaults = .standard, store: EKEventStore = EKEventStore()) {
@@ -99,6 +103,8 @@ final class CalendarManager: CalendarProviding {
 
     var selectedCalendarTitle: String? { locator.selectedCalendarTitle }
 
+    var selectedCalendarIdentifier: String? { locator.selectedCalendarIdentifier }
+
     func availableCalendars() throws -> [CalendarChoice] {
         try locator.availableCalendars()
     }
@@ -115,6 +121,17 @@ final class CalendarManager: CalendarProviding {
         try locator.shiftsCalendar()
     }
 
+    /// Runs changes that end in a commit. Uncommitted changes are dropped on
+    /// failure; otherwise the next successful commit would include them.
+    private func transaction<T>(_ changes: () throws -> T) throws -> T {
+        do {
+            return try changes()
+        } catch {
+            store.reset()
+            throw error
+        }
+    }
+
     // MARK: - Save
 
     func save(_ shift: Shift) throws -> CalendarEventLink {
@@ -129,25 +146,27 @@ final class CalendarManager: CalendarProviding {
             throw CalendarManagerError.eventChangedInICloud
         }
         let primary = existingPrimary ?? EKEvent(eventStore: store)
+        let redundant = redundantEvents(in: existingEvents, besides: primary)
 
-        primary.calendar = calendar
-        primary.title = eventTitle
-        primary.startDate = shift.start
-        primary.endDate = shift.end
-        primary.isAllDay = false
-        primary.url = shiftURL
-        primary.notes = ShiftEventNotes.notes(
-            preservingUserTextFrom: primary.notes,
-            breakStart: shift.breakStart,
-            breakEnd: shift.breakEnd,
-            breakPaid: shift.breakPaid
-        )
-        try store.save(primary, span: .thisEvent, commit: false)
-
-        for event in existingEvents where event !== primary {
-            try store.remove(event, span: .thisEvent, commit: false)
+        try transaction {
+            primary.calendar = calendar
+            primary.title = eventTitle
+            primary.startDate = shift.start
+            primary.endDate = shift.end
+            primary.isAllDay = false
+            primary.url = shiftURL
+            primary.notes = ShiftEventNotes.notes(
+                preservingUserTextFrom: primary.notes,
+                breakStart: shift.breakStart,
+                breakEnd: shift.breakEnd,
+                breakPaid: shift.breakPaid
+            )
+            try store.save(primary, span: .thisEvent, commit: false)
+            for event in redundant {
+                try store.remove(event, span: .thisEvent, commit: false)
+            }
+            try store.commit()
         }
-        try store.commit()
 
         guard let eventIdentifier = primary.eventIdentifier else {
             throw CalendarManagerError.eventIdentifierUnavailable
@@ -163,11 +182,15 @@ final class CalendarManager: CalendarProviding {
 
     func fetchShifts(from start: Date, to end: Date) throws -> [CalendarShift] {
         let calendar = try shiftsCalendar()
-        var events = fetchedEvents(from: start, to: end, calendar: calendar)
+        var events = shiftEvents(from: start, to: end, calendar: calendar)
 
-        if try normalizeIdentitiesAndLegacyGroups(events, calendar: calendar) {
-            try store.commit()
-            events = fetchedEvents(from: start, to: end, calendar: calendar)
+        let normalized = try transaction {
+            let changed = try normalizeIdentities(events, calendar: calendar)
+            if changed { try store.commit() }
+            return changed
+        }
+        if normalized {
+            events = shiftEvents(from: start, to: end, calendar: calendar)
         }
 
         let grouped = Dictionary(grouping: events) { event in
@@ -176,7 +199,7 @@ final class CalendarManager: CalendarProviding {
 
         return grouped.compactMap { id, group in
             guard let event = group.first else { return nil }
-            let metadata = ShiftEventNotes.breakMetadata(from: event.notes)
+            let metadata = alignedBreakMetadata(for: event)
             return CalendarShift(
                 id: id,
                 start: event.startDate,
@@ -193,9 +216,9 @@ final class CalendarManager: CalendarProviding {
         .sorted { $0.start < $1.start }
     }
 
-    /// Gives every native event a durable LiveTracker identity and safely
+    /// Gives every native event a durable LiveTracker identity of its own, and
     /// collapses the old work/break/work representation into one event.
-    private func normalizeIdentitiesAndLegacyGroups(
+    private func normalizeIdentities(
         _ events: [EKEvent],
         calendar: EKCalendar
     ) throws -> Bool {
@@ -222,8 +245,10 @@ final class CalendarManager: CalendarProviding {
         for (id, group) in identified where group.count > 1 {
             let sorted = group.sorted { $0.startDate < $1.startDate }
             guard let primary = sorted.first else { continue }
-            let breakEvent = sorted.first {
-                $0.title == LegacyBreakTitle.paid || $0.title == LegacyBreakTitle.unpaid
+            guard let breakEvent = sorted.first(where: LegacyBreakTitle.matches) else {
+                try separateCopies(sorted)
+                changed = true
+                continue
             }
 
             primary.calendar = calendar
@@ -233,9 +258,9 @@ final class CalendarManager: CalendarProviding {
             primary.url = ShiftDeepLink(shiftID: id, referenceDate: primary.startDate).url
             primary.notes = ShiftEventNotes.notes(
                 preservingUserTextFrom: primary.notes,
-                breakStart: breakEvent?.startDate,
-                breakEnd: breakEvent?.endDate,
-                breakPaid: breakEvent?.title == LegacyBreakTitle.paid
+                breakStart: breakEvent.startDate,
+                breakEnd: breakEvent.endDate,
+                breakPaid: breakEvent.title == LegacyBreakTitle.paid
             )
             try store.save(primary, span: .thisEvent, commit: false)
             for event in sorted.dropFirst() {
@@ -244,6 +269,60 @@ final class CalendarManager: CalendarProviding {
             changed = true
         }
         return changed
+    }
+
+    /// Copying or repeating an event in a calendar app copies its link too. The
+    /// event at the linked time keeps the identity and the others become
+    /// shifts of their own; exact duplicates are removed.
+    private func separateCopies(_ events: [EKEvent]) throws {
+        guard let original = events.first(where: {
+            guard let linkedStart = ShiftDeepLink(url: $0.url)?.referenceDate else { return false }
+            return abs(linkedStart.timeIntervalSince($0.startDate)) < 1
+        }) ?? events.first else { return }
+        let duplicates = redundantEvents(in: events, besides: original)
+
+        for event in events where event !== original {
+            if duplicates.contains(where: { $0 === event }) {
+                try store.remove(event, span: .thisEvent, commit: false)
+                continue
+            }
+            let metadata = alignedBreakMetadata(for: event)
+            event.url = ShiftDeepLink(shiftID: UUID(), referenceDate: event.startDate).url
+            event.notes = ShiftEventNotes.notes(
+                preservingUserTextFrom: event.notes,
+                breakStart: metadata?.breakStart,
+                breakEnd: metadata?.breakEnd,
+                breakPaid: metadata?.breakPaid ?? false
+            )
+            try store.save(event, span: .thisEvent, commit: false)
+        }
+    }
+
+    /// Events that describe the same shift as `primary`: the pieces of a legacy
+    /// group, or duplicates at the same time. Copies at other times are not.
+    private func redundantEvents(in events: [EKEvent], besides primary: EKEvent) -> [EKEvent] {
+        let isLegacyGroup = events.contains(where: LegacyBreakTitle.matches)
+        return events.filter {
+            $0 !== primary && (
+                isLegacyGroup
+                    || ($0.startDate == primary.startDate && $0.endDate == primary.endDate)
+            )
+        }
+    }
+
+    private func alignedBreakMetadata(for event: EKEvent) -> ShiftEventNotes.BreakMetadata? {
+        ShiftEventNotes.breakMetadata(from: event.notes)?.aligned(
+            toShiftFrom: event.startDate,
+            to: event.endDate,
+            originalStart: ShiftDeepLink(url: event.url)?.referenceDate
+        )
+    }
+
+    /// Events that count as shifts. All-day events (holidays, birthdays, notes)
+    /// have no working hours, so they are left alone.
+    private func shiftEvents(from start: Date, to end: Date, calendar: EKCalendar) -> [EKEvent] {
+        fetchedEvents(from: start, to: end, calendar: calendar)
+            .filter { !$0.isAllDay && $0.startDate < $0.endDate }
     }
 
     private func fetchedEvents(from start: Date, to end: Date, calendar: EKCalendar) -> [EKEvent] {
@@ -261,10 +340,14 @@ final class CalendarManager: CalendarProviding {
 
     func delete(_ shift: Shift) throws {
         let calendar = try shiftsCalendar()
-        for event in events(for: shift, in: calendar) {
-            try store.remove(event, span: .thisEvent, commit: false)
+        let events = events(for: shift, in: calendar)
+        guard let primary = events.first else { return }
+        try transaction {
+            for event in [primary] + redundantEvents(in: events, besides: primary) {
+                try store.remove(event, span: .thisEvent, commit: false)
+            }
+            try store.commit()
         }
-        try store.commit()
     }
 
     private func events(for shift: Shift, in calendar: EKCalendar) -> [EKEvent] {

@@ -65,6 +65,11 @@ final class CalendarSyncCoordinator {
     }
 
     func refreshAuthorizationState() {
+        // Views call this whenever they appear, also in the middle of a sync.
+        if activeSync != nil && shouldSynchronize {
+            state = .syncing
+            return
+        }
         switch calendarService.authorizationStatus {
         case .fullAccess where isEnabled:
             state = .connected
@@ -107,6 +112,10 @@ final class CalendarSyncCoordinator {
 
     var selectedCalendarTitle: String? {
         calendarService.selectedCalendarTitle
+    }
+
+    var selectedCalendarIdentifier: String? {
+        calendarService.selectedCalendarIdentifier
     }
 
     /// Connected, but several calendars could hold shifts and none is chosen.
@@ -171,7 +180,8 @@ final class CalendarSyncCoordinator {
         activeSync = task
         do {
             try await task.value
-            state = .connected
+            // The user may have disconnected while it ran.
+            refreshAuthorizationState()
         } catch {
             state = .failed(error.localizedDescription)
             throw error

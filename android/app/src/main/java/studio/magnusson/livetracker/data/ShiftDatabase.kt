@@ -5,6 +5,7 @@ import androidx.room.*
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
+import studio.magnusson.livetracker.domain.SwedishMarket
 
 @Dao
 interface ShiftDao {
@@ -33,7 +34,7 @@ interface PayPeriodDao {
     @Delete suspend fun delete(period: PayPeriodEntity)
 }
 
-@Database(entities = [ShiftEntity::class, PayPeriodEntity::class], version = 4, exportSchema = true)
+@Database(entities = [ShiftEntity::class, PayPeriodEntity::class], version = 6, exportSchema = true)
 abstract class LiveTrackerDatabase : RoomDatabase() {
     abstract fun shiftDao(): ShiftDao
     abstract fun payPeriodDao(): PayPeriodDao
@@ -70,20 +71,71 @@ abstract class LiveTrackerDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Adds per-period vacation, tax and OB settings. Earlier versions used a
+         * fixed 30 % that could not be changed, so existing periods move to the
+         * tax tables like untouched iOS settings do.
+         */
+        internal val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                listOf(
+                    "`vacationBonusRate` REAL NOT NULL DEFAULT 0.125",
+                    "`taxMode` TEXT NOT NULL DEFAULT 'TABLE'",
+                    "`taxRate` REAL NOT NULL DEFAULT 0.3",
+                    "`municipalTaxRate` REAL NOT NULL DEFAULT 0.3241",
+                    "`expectedMonthlyHours` REAL NOT NULL DEFAULT 160.0",
+                    "`obProfile` TEXT NOT NULL DEFAULT 'MONTHLY_SALARY_DIVISORS'",
+                    "`customObEvening` REAL NOT NULL DEFAULT 0.0",
+                    "`customObNight` REAL NOT NULL DEFAULT 0.0",
+                    "`customObWeekend` REAL NOT NULL DEFAULT 0.0",
+                    "`customObHoliday` REAL NOT NULL DEFAULT 0.0",
+                    "`customObHolidayMajor` REAL NOT NULL DEFAULT 0.0",
+                ).forEach { db.execSQL("ALTER TABLE `pay_periods` ADD COLUMN $it") }
+            }
+        }
+
+        /** Makes the OB hours editable; existing periods keep the hours used until now. */
+        internal val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                listOf(
+                    "`obDayStart` INTEGER NOT NULL DEFAULT 480",
+                    "`obEveningStart` INTEGER NOT NULL DEFAULT 1080",
+                    "`obNightStart` INTEGER NOT NULL DEFAULT 0",
+                    "`obWeekendStart` INTEGER NOT NULL DEFAULT 7200",
+                    "`obWeekendEnd` INTEGER NOT NULL DEFAULT 10080",
+                ).forEach { db.execSQL("ALTER TABLE `pay_periods` ADD COLUMN $it") }
+            }
+        }
+
         fun create(context: Context): LiveTrackerDatabase = Room.databaseBuilder(
             context, LiveTrackerDatabase::class.java, "livetracker.db"
-        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).addCallback(object : Callback() {
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6).addCallback(object : Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
+                val initial = PayPeriodEntity(
+                    id = "initial-pay-period",
+                    grossHourlyRate = 0.0,
+                    effectiveStartEpochMillis = defaultStartEpochMillis(),
+                    effectiveEndEpochMillis = defaultEndEpochMillis(),
+                )
                 db.execSQL(
-                    "INSERT INTO `pay_periods` VALUES (?, ?, ?, ?)",
-                    arrayOf<Any>("initial-pay-period", 0.0, defaultStartEpochMillis(), defaultEndEpochMillis())
+                    """INSERT INTO `pay_periods` (`id`, `grossHourlyRate`, `effectiveStartEpochMillis`, `effectiveEndEpochMillis`,
+                        `vacationBonusRate`, `taxMode`, `taxRate`, `municipalTaxRate`, `expectedMonthlyHours`, `obProfile`,
+                        `customObEvening`, `customObNight`, `customObWeekend`, `customObHoliday`, `customObHolidayMajor`,
+                        `obDayStart`, `obEveningStart`, `obNightStart`, `obWeekendStart`, `obWeekendEnd`)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    arrayOf<Any>(
+                        initial.id, initial.grossHourlyRate, initial.effectiveStartEpochMillis, initial.effectiveEndEpochMillis,
+                        initial.vacationBonusRate, initial.taxMode.name, initial.taxRate, initial.municipalTaxRate,
+                        initial.expectedMonthlyHours, initial.obProfile.name, 0.0, 0.0, 0.0, 0.0, 0.0,
+                        initial.obDayStart, initial.obEveningStart, initial.obNightStart, initial.obWeekendStart, initial.obWeekendEnd,
+                    )
                 )
             }
         }).build()
 
         private fun defaultStartEpochMillis() = java.time.LocalDate.of(1990, 1, 1)
-            .atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+            .atStartOfDay(SwedishMarket.zone).toInstant().toEpochMilli()
         private fun defaultEndEpochMillis() = java.time.LocalDate.of(2100, 1, 1)
-            .atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+            .atStartOfDay(SwedishMarket.zone).toInstant().toEpochMilli()
     }
 }

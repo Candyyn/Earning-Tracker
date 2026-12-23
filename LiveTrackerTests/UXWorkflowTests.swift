@@ -53,8 +53,8 @@ struct UXWorkflowTests {
         let id = try #require(viewModel.settings.first?.id)
         viewModel.updateHourlyRate(for: id, to: 200)
         viewModel.updateTaxMode(for: id, to: .flat)
-        viewModel.updateTaxRate(for: id, to: .exact("0.25"))
-        viewModel.updateVacationBonusRate(for: id, to: .exact("0.12"))
+        viewModel.updateRate(\.taxRate, for: id, to: .exact("0.25"))
+        viewModel.updateRate(\.vacationBonusRate, for: id, to: .exact("0.12"))
 
         let setting = try #require(viewModel.settings.first)
         #expect(setting.dayRate == 168)
@@ -122,6 +122,23 @@ struct UXWorkflowTests {
         editor.breakEnd = editor.start
         #expect(!editor.isValid)
         #expect(editor.validationMessage != nil)
+    }
+
+    @Test func newShiftStartsTodayInTheCurrentMonthAndOnTheFirstInOthers() throws {
+        let now = try #require(calendar.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 9)))
+        let dependencies = try makeDependencies(now: now)
+        let editor = ShiftEditorViewModel(
+            earningsViewModel: dependencies.viewModel,
+            calendar: calendar,
+            now: { now }
+        )
+
+        editor.presentNewShift(in: editor.selectedMonth)
+        #expect(editor.start == now)
+
+        editor.changeMonth(by: 1)
+        editor.presentNewShift(in: editor.selectedMonth)
+        #expect(editor.start == calendar.date(from: DateComponents(year: 2026, month: 7, day: 1, hour: 9)))
     }
 
     @Test func repositoryRefreshesWhenTheCalendarMonthChanges() throws {

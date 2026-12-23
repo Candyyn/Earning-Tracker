@@ -11,6 +11,16 @@
         }
       }
     },
+    "%@ per månad": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ per month"
+          }
+        }
+      }
+    },
     "%@ procent": {
       "localizations": {
         "en": {
@@ -57,36 +67,6 @@
         }
       }
     },
-    "00:00-08:00": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "00:00-08:00"
-          }
-        }
-      }
-    },
-    "08:00-18:00": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "08:00-18:00"
-          }
-        }
-      }
-    },
-    "18:00-24:00": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "18:00-24:00"
-          }
-        }
-      }
-    },
     "7-10 april 2026": {
       "localizations": {
         "en": {
@@ -107,22 +87,12 @@
         }
       }
     },
-    "Aktiv": {
+    "Alla händelser med klockslag i den valda kalendern räknas som arbetspass, men inte heldagshändelser. Välj en kalender som bara används för jobbet.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Active"
-          }
-        }
-      }
-    },
-    "Alla händelser i den valda kalendern räknas som arbetspass. Välj en kalender som bara används för jobbet.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Every event in the chosen calendar counts as a shift. Pick a calendar used only for work."
+            "value": "Every timed event in the chosen calendar counts as a shift, but all-day events do not. Pick a calendar used only for work."
           }
         }
       }
@@ -207,6 +177,16 @@
         }
       }
     },
+    "Används inte": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not used"
+          }
+        }
+      }
+    },
     "April %@": {
       "localizations": {
         "en": {
@@ -223,6 +203,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Shifts"
+          }
+        }
+      }
+    },
+    "Arbetspasset från kalenderlänken kunde inte hittas.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The shift from the calendar link could not be found."
           }
         }
       }
@@ -263,6 +253,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Amount hidden"
+          }
+        }
+      }
+    },
+    "Beräknat": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expected"
+          }
+        }
+      }
+    },
+    "Beräknat för månaden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expected for the month"
           }
         }
       }
@@ -337,12 +347,32 @@
         }
       }
     },
+    "Dag börjar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day starts"
+          }
+        }
+      }
+    },
     "Dag · 08:00-17:00": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Day · 08:00-17:00"
+          }
+        }
+      }
+    },
+    "Dag, kväll och natt gäller tills nästa börjar. Om till exempel kväll och natt börjar samtidigt används inte kväll. Storhelgernas tider kan inte ändras.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day, evening and night each last until the next one starts. If evening and night start at the same time, for example, evening is not used. Public holiday hours cannot be changed."
           }
         }
       }
@@ -437,6 +467,26 @@
         }
       }
     },
+    "Din bruttolön per månad, före skatt och utan OB, så som den står på lönebeskedet. Jobbar du heltid behöver du inte ändra sysselsättningsgraden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your gross pay per month, before tax and without unsocial-hours pay, as shown on your payslip. If you work full time, you don't need to change the employment rate."
+          }
+        }
+      }
+    },
+    "Din vanliga arbetstid. Den avgör vilken nivå i skattetabellen som gäller.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your usual working hours. They set which level of the tax table applies."
+          }
+        }
+      }
+    },
     "Dina löneinställningar kunde inte läsas och standardvärden används. (%@)": {
       "localizations": {
         "en": {
@@ -517,12 +567,22 @@
         }
       }
     },
-    "Döljer alla belopp i appen, till exempel när någon tittar på skärmen.": {
+    "Efter preliminärskatt. Beräknat räknar med alla pass som är inlagda i månaden, även de som inte har varit än.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hides every amount in the app, for example when someone is looking at your screen."
+            "value": "After preliminary tax. Expected counts every shift added this month, including those still to come."
+          }
+        }
+      }
+    },
+    "Efter preliminärskatt. Beräknat är hela månadslönen plus OB för alla pass som är inlagda i månaden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After preliminary tax. Expected is your full salary plus unsocial-hours pay for every shift added this month."
           }
         }
       }
@@ -533,16 +593,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Custom amounts"
-          }
-        }
-      }
-    },
-    "Ekonomiska verktyg": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Financial tools"
           }
         }
       }
@@ -563,16 +613,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "A pay period already starts on that date."
-          }
-        }
-      }
-    },
-    "Endast pass sparade i LiveTracker ingår.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Only shifts saved in LiveTracker are included."
           }
         }
       }
@@ -637,6 +677,26 @@
         }
       }
     },
+    "Fredag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Friday"
+          }
+        }
+      }
+    },
+    "Från %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From %@"
+          }
+        }
+      }
+    },
     "Föregående månad": {
       "localizations": {
         "en": {
@@ -657,12 +717,72 @@
         }
       }
     },
+    "Gäller nu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current"
+          }
+        }
+      }
+    },
+    "Hela dygnet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All day"
+          }
+        }
+      }
+    },
     "Helg": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Weekend"
+          }
+        }
+      }
+    },
+    "Helg börjar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekend starts"
+          }
+        }
+      }
+    },
+    "Helg börjar kl.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekend start time"
+          }
+        }
+      }
+    },
+    "Helg slutar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekend ends"
+          }
+        }
+      }
+    },
+    "Helg slutar kl.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekend end time"
           }
         }
       }
@@ -797,12 +917,32 @@
         }
       }
     },
+    "Integritet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy"
+          }
+        }
+      }
+    },
     "Intjänat": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Earned"
+          }
+        }
+      }
+    },
+    "Intjänat hittills": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Earned so far"
           }
         }
       }
@@ -957,6 +1097,16 @@
         }
       }
     },
+    "Kommunalskatten står på ditt skattebesked eller lönebesked (kommun och region tillsammans).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your municipal tax is on your tax decision or payslip (municipality and region together)."
+          }
+        }
+      }
+    },
     "Kommunalskatten står på ditt skattebesked eller lönebesked (kommun och region tillsammans). Timmar per månad avgör vilken nivå i skattetabellen som gäller.": {
       "localizations": {
         "en": {
@@ -987,12 +1137,32 @@
         }
       }
     },
+    "Koppla från kalender?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnect calendar?"
+          }
+        }
+      }
+    },
     "Kväll": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Evening"
+          }
+        }
+      }
+    },
+    "Kväll börjar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evening starts"
           }
         }
       }
@@ -1047,12 +1217,22 @@
         }
       }
     },
-    "Lägg till pass under %lld för att skapa en uppskattning.": {
+    "Lägg till pass under %@ för att skapa en uppskattning.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add shifts in %lld to create an estimate."
+            "value": "Add shifts in %@ to create an estimate."
+          }
+        }
+      }
+    },
+    "Lämna tomt för att använda de vanliga timmarna. Med månadslön används timmarna bara när månadens schema inte är komplett.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave empty to use the usual hours. With a monthly salary, the hours are only used when the month's schedule isn't complete."
           }
         }
       }
@@ -1077,6 +1257,26 @@
         }
       }
     },
+    "Löneform": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pay type"
+          }
+        }
+      }
+    },
+    "Lönehistorik": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pay history"
+          }
+        }
+      }
+    },
     "Löneperiod": {
       "localizations": {
         "en": {
@@ -1097,12 +1297,12 @@
         }
       }
     },
-    "Löneperioder": {
+    "Lördag": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pay periods"
+            "value": "Saturday"
           }
         }
       }
@@ -1137,12 +1337,42 @@
         }
       }
     },
-    "Månader med pass": {
+    "Månader med inkomst": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Months with shifts"
+            "value": "Months with income"
+          }
+        }
+      }
+    },
+    "Månader som avviker": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Months that differ"
+          }
+        }
+      }
+    },
+    "Månadslön": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly salary"
+          }
+        }
+      }
+    },
+    "Månadslön (kr)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly salary (SEK)"
           }
         }
       }
@@ -1153,6 +1383,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Monthly salary ÷ 600/400/300/150"
+          }
+        }
+      }
+    },
+    "Måndag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monday"
           }
         }
       }
@@ -1197,6 +1437,16 @@
         }
       }
     },
+    "Natt börjar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Night starts"
+          }
+        }
+      }
+    },
     "Natt · 22:00-07:00": {
       "localizations": {
         "en": {
@@ -1237,16 +1487,6 @@
         }
       }
     },
-    "När ett värde ändras räknas alla uppskattade nettobelopp nedan om.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "When a value changes, all estimated net amounts below are recalculated."
-          }
-        }
-      }
-    },
     "Nästa månad": {
       "localizations": {
         "en": {
@@ -1263,6 +1503,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unsocial-hours rules"
+          }
+        }
+      }
+    },
+    "OB-tider": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsocial hours"
           }
         }
       }
@@ -1333,6 +1583,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Shifts"
+          }
+        }
+      }
+    },
+    "Pass sparade i LiveTracker ingår. En månadslön räknas som hel lön från månaden med ditt första pass.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shifts saved in LiveTracker are included. A monthly salary counts in full from the month of your first shift."
+          }
+        }
+      }
+    },
+    "Passen finns kvar både i appen och i kalendern, men ändringar synkas inte längre.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your shifts stay in both the app and the calendar, but changes no longer sync."
           }
         }
       }
@@ -1453,6 +1723,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Shift problem"
+          }
+        }
+      }
+    },
+    "Per timme den här månaden, efter preliminärskatt och med OB-tillägg. Beloppen varierar med månadens arbetstid.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per hour this month, after preliminary tax and including unsocial-hours pay. The amounts vary with the month's working hours."
           }
         }
       }
@@ -1713,12 +1993,22 @@
         }
       }
     },
-    "Standardformeln följer kommunala och regionala avtal. Har du ett annat avtal, till exempel Handels eller Unionen, välj Egna belopp och fyll i kronor per timme från avtalet eller lönebeskedet. Tidsgränserna (kväll 18-24, natt 00-08, helg och storhelger) är desamma.": {
+    "Standard": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The standard formula follows the municipal and regional agreements. If you have another agreement, such as Handels or Unionen, choose Custom amounts and enter kronor per hour from your agreement or payslip. The time windows (evening 18-24, night 00-08, weekends and public holidays) stay the same."
+            "value": "Standard"
+          }
+        }
+      }
+    },
+    "Standardformeln följer kommunala och regionala avtal. Har du ett annat avtal, till exempel Handels eller Unionen, välj Egna belopp och fyll i kronor per timme från avtalet eller lönebeskedet. När tilläggen gäller ställer du in under OB-tider.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The standard formula follows the municipal and regional agreements. If you have another agreement, such as Handels or Unionen, choose Custom amounts and enter kronor per hour from your agreement or payslip. Set when the supplements apply under Unsocial hours."
           }
         }
       }
@@ -1789,6 +2079,16 @@
         }
       }
     },
+    "Stäng av för att dölja alla belopp i appen, till exempel när någon tittar på skärmen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off to hide every amount in the app, for example when someone is looking at your screen."
+          }
+        }
+      }
+    },
     "Stäng tangentbord": {
       "localizations": {
         "en": {
@@ -1835,6 +2135,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Syncing..."
+          }
+        }
+      }
+    },
+    "Sysselsättningsgrad": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Employment rate"
+          }
+        }
+      }
+    },
+    "Söndag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunday"
           }
         }
       }
@@ -1899,12 +2219,32 @@
         }
       }
     },
+    "Till och med %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Until %@"
+          }
+        }
+      }
+    },
     "Tillbaka": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Back"
+          }
+        }
+      }
+    },
+    "Tills vidare": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Until further notice"
           }
         }
       }
@@ -1945,6 +2285,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hours per month"
+          }
+        }
+      }
+    },
+    "Timmar per typ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hours by type"
+          }
+        }
+      }
+    },
+    "Totalt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total"
           }
         }
       }
@@ -2029,52 +2389,42 @@
         }
       }
     },
-    "Vardagar 00-08": {
+    "Vardagar %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Weekdays 00-08"
+            "value": "Weekdays %@"
           }
         }
       }
     },
-    "Vardagar 08-18": {
+    "Varje månad ger hela månadslönen plus OB. Den räknas upp i takt med passen du har lagt in. Sysselsättningsgraden används när månadens schema inte är komplett.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Weekdays 08-18"
+            "value": "Every month gives your full salary plus unsocial-hours pay. It counts up as you work the shifts you've added. The employment rate is used when the month's schedule isn't complete."
           }
         }
       }
     },
-    "Vardagar 18-24": {
+    "Visa belopp": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Weekdays 18-24"
+            "value": "Show amounts"
           }
         }
       }
     },
-    "Visa intjänat": {
+    "Visar månadens intjänade belopp, timmar och skatteåterbäring.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show earnings"
-          }
-        }
-      }
-    },
-    "Visning": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Display"
+            "value": "Shows the month's earnings, hours and tax refund."
           }
         }
       }
@@ -2135,6 +2485,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Age, municipality, church membership, other employers, benefits, deductions and capital income are not included."
+          }
+        }
+      }
+    },
+    "Återställ standardtider": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset to standard hours"
           }
         }
       }

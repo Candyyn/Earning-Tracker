@@ -1,33 +1,45 @@
 package studio.magnusson.livetracker.domain
 
+import studio.magnusson.livetracker.data.OBWindows
 import studio.magnusson.livetracker.data.PayPeriodEntity
 import studio.magnusson.livetracker.data.ShiftEntity
 import studio.magnusson.livetracker.data.ShiftType
 import java.time.*
 import java.time.temporal.TemporalAdjusters
 
-class EarningsCalculator(private val fixedZone: ZoneId? = null) {
-    fun earnings(shift: ShiftEntity, payPeriods: List<PayPeriodEntity>, workedUntil: Instant = shift.end): Double {
-        return breakdown(shift, payPeriods, workedUntil).netPay
+/** A half-open time range, e.g. one month, used to count hours toward the month they were worked in. */
+data class TimeInterval(val start: Instant, val end: Instant)
+
+/**
+ * Pay math follows Swedish local time regardless of the device's time zone,
+ * like `SwedishMarket.calendar` on iOS. Tests may pass another [zone].
+ */
+class EarningsCalculator(val zone: ZoneId = SwedishMarket.zone) {
+    fun earnings(shift: ShiftEntity, payPeriods: List<PayPeriodEntity>, workedUntil: Instant = shift.end, within: TimeInterval? = null): Double {
+        return breakdown(shift, payPeriods, workedUntil, within).netPay
     }
 
-    fun breakdown(shift: ShiftEntity, payPeriods: List<PayPeriodEntity>, workedUntil: Instant = shift.end): EarningsBreakdown {
+    /**
+     * Earnings for the part of [shift] worked before [workedUntil] that falls
+     * inside [within]. A night shift crossing into a new month is split between them.
+     */
+    fun breakdown(
+        shift: ShiftEntity,
+        payPeriods: List<PayPeriodEntity>,
+        workedUntil: Instant = shift.end,
+        within: TimeInterval? = null,
+    ): EarningsBreakdown {
         val end = minOf(workedUntil, shift.end)
         if (!shift.start.isBefore(end)) return EarningsBreakdown()
-        val ranges = workRanges(shift, end)
+        val ranges = clip(workRanges(shift, end), within)
         return ranges.fold(EarningsBreakdown()) { totalBreakdown, (start, finish) ->
             var cursor = start
             var total = EarningsBreakdown()
             while (cursor < finish) {
                 val period = payPeriods.firstOrNull { it.contains(cursor) }
-                val next = listOfNotNull(
-                    finish,
-                    nextScheduleBoundary(cursor),
-                    period?.effectiveEnd,
-                    payPeriods.asSequence().map { it.effectiveStart }.filter { it > cursor }.minOrNull(),
-                ).filter { it > cursor }.minOrNull() ?: finish
+                val next = minOf(finish, nextRateBoundary(cursor, payPeriods))
                 val hours = Duration.between(cursor, next).toNanos() / 3_600_000_000_000.0
-                period?.rateBreakdown(typeAt(cursor))?.let { rate ->
+                period?.rateBreakdown(typeAt(cursor, period.obWindows))?.let { rate ->
                     total += EarningsBreakdown(
                         grossPay = rate.grossPay * hours,
                         vacationPay = rate.vacationPay * hours,
@@ -41,20 +53,43 @@ class EarningsCalculator(private val fixedZone: ZoneId? = null) {
         }
     }
 
-    fun durationsByType(shift: ShiftEntity, workedUntil: Instant = shift.end): Map<ShiftType, Duration> {
+    fun durationsByType(shift: ShiftEntity, payPeriods: List<PayPeriodEntity>, workedUntil: Instant = shift.end, within: TimeInterval? = null): Map<ShiftType, Duration> {
         val end = minOf(workedUntil, shift.end)
         val durations = ShiftType.entries.associateWith { Duration.ZERO }.toMutableMap()
         if (!shift.start.isBefore(end)) return durations
-        workRanges(shift, end).forEach { (start, finish) ->
+        clip(workRanges(shift, end), within).forEach { (start, finish) ->
             var cursor = start
             while (cursor < finish) {
-                val next = minOf(finish, nextScheduleBoundary(cursor))
-                val type = typeAt(cursor)
+                val next = minOf(finish, nextRateBoundary(cursor, payPeriods))
+                val type = typeAt(cursor, windowsAt(cursor, payPeriods))
                 durations[type] = durations.getValue(type).plus(Duration.between(cursor, next))
                 cursor = next
             }
         }
         return durations
+    }
+
+    /** Net pay per hour at [instant], or zero without a pay period. */
+    fun hourlyRate(instant: Instant, payPeriods: List<PayPeriodEntity>): Double =
+        payPeriods.firstOrNull { it.contains(instant) }?.let { it.rate(typeAt(instant, it.obWindows)) } ?: 0.0
+
+    /** The OB hours in effect at [instant]. */
+    fun windowsAt(instant: Instant, payPeriods: List<PayPeriodEntity>): OBWindows =
+        payPeriods.firstOrNull { it.contains(instant) }?.obWindows ?: OBWindows.STANDARD
+
+    /** The month containing [instant] in Swedish time. */
+    fun monthInterval(month: YearMonth): TimeInterval =
+        TimeInterval(month.atDay(1).atStartOfDay(zone).toInstant(), month.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant())
+
+    fun yearMonth(instant: Instant): YearMonth = YearMonth.from(instant.atZone(zone))
+
+    private fun clip(ranges: List<Pair<Instant, Instant>>, within: TimeInterval?): List<Pair<Instant, Instant>> {
+        if (within == null) return ranges
+        return ranges.mapNotNull { (start, end) ->
+            val s = maxOf(start, within.start)
+            val e = minOf(end, within.end)
+            if (s < e) s to e else null
+        }
     }
 
     private fun workRanges(shift: ShiftEntity, end: Instant): List<Pair<Instant, Instant>> {
@@ -71,13 +106,14 @@ class EarningsCalculator(private val fixedZone: ZoneId? = null) {
         return ranges
     }
 
-    fun dominantType(shift: ShiftEntity): ShiftType {
+    /** The type shown for a shift; without [payPeriods] it uses the standard OB hours. */
+    fun dominantType(shift: ShiftEntity, payPeriods: List<PayPeriodEntity> = emptyList()): ShiftType {
         if (!shift.start.isBefore(shift.end)) return ShiftType.DAY
         val durations = ShiftType.entries.associateWith { Duration.ZERO }.toMutableMap()
         var cursor = shift.start
         while (cursor < shift.end) {
-            val next = minOf(shift.end, nextScheduleBoundary(cursor))
-            val type = typeAt(cursor)
+            val next = minOf(shift.end, nextRateBoundary(cursor, payPeriods))
+            val type = typeAt(cursor, windowsAt(cursor, payPeriods))
             durations[type] = durations.getValue(type).plus(Duration.between(cursor, next))
             cursor = next
         }
@@ -92,30 +128,36 @@ class EarningsCalculator(private val fixedZone: ZoneId? = null) {
             .maxBy { durations.getValue(it) }
     }
 
-    private fun nextScheduleBoundary(after: Instant): Instant {
-        val zone = fixedZone ?: ZoneId.systemDefault()
+    /** The next time the hourly rate may change: a new OB window, a public holiday or another pay period. */
+    private fun nextRateBoundary(after: Instant, payPeriods: List<PayPeriodEntity>): Instant {
+        val periodEdges = payPeriods.flatMap { listOf(it.effectiveStart, it.effectiveEnd) }.filter { it > after }
+        return (periodEdges + nextScheduleBoundary(after, windowsAt(after, payPeriods))).min()
+    }
+
+    fun nextScheduleBoundary(after: Instant, windows: OBWindows): Instant {
         val local = after.atZone(zone)
         val dates = (local.year - 1..local.year + 1).flatMap { HolidayCalendar.boundaries(it, zone) }
-        val clockBoundaries = listOf(0, 8, 18).map { hour ->
-            var candidate = local.toLocalDate().atTime(hour, 0).atZone(zone)
-            if (!candidate.toInstant().isAfter(after)) candidate = local.toLocalDate().plusDays(1).atTime(hour, 0).atZone(zone)
-            candidate.toInstant()
+        val clockBoundaries = windows.boundaryMinutes.map { minute ->
+            val time = LocalTime.of(minute / 60, minute % 60)
+            val today = instantOf(local.toLocalDate().atTime(time))
+            if (today > after) today else instantOf(local.toLocalDate().plusDays(1).atTime(time))
         }
         return (clockBoundaries + dates).filter { it > after }.minOrNull()
             ?: after.plus(Duration.ofDays(1))
     }
 
-    fun typeAt(instant: Instant): ShiftType {
-        val zone = fixedZone ?: ZoneId.systemDefault()
+    /** A time skipped when clocks go forward counts as the moment they change, like on iOS. */
+    private fun instantOf(local: LocalDateTime): Instant {
+        val transition = zone.rules.getTransition(local)
+        return if (transition != null && transition.isGap) transition.instant else local.atZone(zone).toInstant()
+    }
+
+    fun typeAt(instant: Instant, windows: OBWindows): ShiftType {
         val time = instant.atZone(zone)
         if (HolidayCalendar.isMajor(time)) return ShiftType.HOLIDAY_MAJOR
         if (HolidayCalendar.isHoliday(time)) return ShiftType.HOLIDAY
-        return when {
-            time.dayOfWeek == DayOfWeek.SATURDAY || time.dayOfWeek == DayOfWeek.SUNDAY -> ShiftType.WEEKEND
-            time.hour in 8..<18 -> ShiftType.DAY
-            time.hour >= 18 -> ShiftType.EVENING
-            else -> ShiftType.NIGHT
-        }
+        val daysAfterMonday = time.dayOfWeek.value - 1
+        return windows.typeAt(daysAfterMonday * OBWindows.MINUTES_PER_DAY + time.hour * 60 + time.minute)
     }
 }
 
@@ -135,7 +177,7 @@ data class EarningsBreakdown(
 }
 
 object HolidayCalendar {
-    fun boundaries(year: Int, zone: ZoneId = ZoneId.systemDefault()): List<Instant> {
+    fun boundaries(year: Int, zone: ZoneId = SwedishMarket.zone): List<Instant> {
         val easter = easterSunday(year)
         val midsummer = LocalDate.of(year, 6, 19).with(TemporalAdjusters.nextOrSame(DayOfWeek.FRIDAY))
         val ranges = mutableListOf<Pair<ZonedDateTime, ZonedDateTime>>()

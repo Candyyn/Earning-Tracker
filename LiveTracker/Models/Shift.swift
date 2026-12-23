@@ -21,6 +21,8 @@ final class Shift: Identifiable {
     var calendarSyncIdentifier: String?
     var calendarRevision: String?
     var calendarMissingSince: Date?
+    /// The type with the standard OB hours. Views use
+    /// `EarningsViewModel.dominantType(for:)`, which follows the settings.
     var dominantShiftType: ShiftType?
     
     init(
@@ -60,34 +62,30 @@ final class Shift: Identifiable {
     static func calculateDominantType(
         start: Date,
         end: Date,
-        holidayService: HolidayProviding
+        holidayService: HolidayProviding,
+        obWindows: (Date) -> OBWindows = { _ in .standard }
     ) -> ShiftType {
         guard start < end else { return .day }
 
         let calendar = SwedishMarket.calendar
-        let step: TimeInterval = 15 * 60
         let startYear = calendar.component(.year, from: start)
         let endYear = calendar.component(.year, from: end)
         let holidays = ((startYear - 1)...(endYear + 1)).map {
             holidayService.cachedHolidays(for: $0, calendar: calendar)
         }
-        var counts: [ShiftType: TimeInterval] = [
-            .day: 0, .evening: 0, .night: 0, .weekend: 0, .holiday: 0, .holidayMajor: 0
-        ]
+        let holidayBoundaries = holidays.flatMap(\.allBoundaries)
+        var counts: [ShiftType: TimeInterval] = [:]
 
         var current = start
         while current < end {
-            let next = current.addingTimeInterval(step)
-            let sliceEnd = min(next, end)
-            let duration = sliceEnd.timeIntervalSince(current)
-
-            let type = RateSchedule.standard.shiftType(
-                for: current,
+            let windows = obWindows(current)
+            let next = min(end, windows.nextBoundary(
+                after: current,
                 calendar: calendar,
-                holidays: holidays
-            )
-            counts[type, default: 0] += duration
-
+                holidayBoundaries: holidayBoundaries
+            ))
+            let type = windows.shiftType(for: current, calendar: calendar, holidays: holidays)
+            counts[type, default: 0] += next.timeIntervalSince(current)
             current = next
         }
 
@@ -98,6 +96,8 @@ final class Shift: Identifiable {
             && counts[.day, default: 0] + counts[.evening, default: 0] + counts[.night, default: 0] == 0
         if weekendOnly { return .weekend }
 
-        return counts.max(by: { $0.value < $1.value })?.key ?? .day
+        // The first type wins a tie, so the label never varies between launches.
+        let longest = counts.values.max() ?? 0
+        return ShiftType.allCases.first { counts[$0, default: 0] == longest } ?? .day
     }
 }

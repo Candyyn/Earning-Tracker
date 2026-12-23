@@ -23,6 +23,7 @@ class CalendarDeviceBindingRepository(
             else -> {
                 database.shiftDao().clearCalendarLinks()
                 preferences.setCalendarSyncEnabled(false)
+                preferences.setSelectedCalendarId(null)
                 writeNewBinding(bindingFile)
             }
         }

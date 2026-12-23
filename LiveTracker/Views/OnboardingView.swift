@@ -132,30 +132,44 @@ struct OnboardingView: View {
     private var wage: some View {
         Form {
             Section {
+                PayTypePicker(selection: Binding(
+                    get: { payType },
+                    set: { type in
+                        settings.updateAllPeriods { $0.switchPayType(to: type) }
+                        showStoredWage()
+                    }
+                ))
                 LabeledContent {
                     // Text, not a value field, so the wage applies while typing
                     // and Continue enables without ending the edit first.
-                    TextField("Timlön", text: $wageText)
+                    TextField(payType == .monthly ? "Månadslön" : "Timlön", text: $wageText)
                         .multilineTextAlignment(.trailing)
                         .keyboardType(.decimalPad)
                         .accessibilityIdentifier("onboarding.hourlyRate")
-                        .onAppear {
-                            let rate = settings.settings.first?.hourlyRate ?? 0
-                            wageText = rate > 0 ? rate.formatted(.number.locale(SwedishMarket.locale).grouping(.never)) : ""
-                        }
+                        .onAppear { showStoredWage() }
                         .onChange(of: wageText) { _, text in
                             applyWage(text)
                         }
                 } label: {
-                    Label("Timlön (kr)", systemImage: "banknote")
+                    Label(payType == .monthly ? "Månadslön (kr)" : "Timlön (kr)", systemImage: "banknote")
                 }
-                LabeledContent {
-                    PercentageField(title: "Semesterersättning", value: vacationBinding)
-                } label: {
-                    Label("Semesterersättning", systemImage: "beach.umbrella")
+                if payType == .monthly {
+                    if let payPeriodID {
+                        EmploymentRateField(viewModel: settings, payPeriodID: payPeriodID)
+                    }
+                } else {
+                    LabeledContent {
+                        PercentageField(title: "Semesterersättning", value: vacationBinding)
+                    } label: {
+                        Label("Semesterersättning", systemImage: "beach.umbrella")
+                    }
                 }
             } footer: {
-                Text("Bruttolön per timme, före skatt, utan OB. Semesterersättningen är minst 12 % enligt lag; många avtal har 12,5 % eller mer.")
+                if payType == .monthly {
+                    Text("Din bruttolön per månad, före skatt och utan OB, så som den står på lönebeskedet. Jobbar du heltid behöver du inte ändra sysselsättningsgraden.")
+                } else {
+                    Text("Bruttolön per timme, före skatt, utan OB. Semesterersättningen är minst 12 % enligt lag; många avtal har 12,5 % eller mer.")
+                }
             }
         }
         .scrollDismissesKeyboard(.interactively)
@@ -176,6 +190,7 @@ struct OnboardingView: View {
         if let payPeriodID {
             Form {
                 OBSettingsSection(viewModel: settings, payPeriodID: payPeriodID)
+                OBWindowsSection(viewModel: settings, payPeriodID: payPeriodID)
             }
             .scrollDismissesKeyboard(.interactively)
         }
@@ -228,13 +243,25 @@ struct OnboardingView: View {
 
     // MARK: - Bindings
 
-    /// Accepts both "182,50" and "182.50".
     private func applyWage(_ text: String) {
-        let normalized = text
-            .replacingOccurrences(of: " ", with: "")
-            .replacingOccurrences(of: ",", with: ".")
-        let rate = Decimal(string: normalized, locale: Locale(identifier: "en_US_POSIX")) ?? 0
-        settings.updateAllPeriods { $0.hourlyRate = max(0, rate) }
+        let rate = Decimal(userInput: text) ?? 0
+        settings.updateAllPeriods {
+            if $0.payType == .monthly {
+                $0.monthlySalary = max(0, rate)
+            } else {
+                $0.hourlyRate = max(0, rate)
+            }
+        }
+    }
+
+    private var payType: PayType {
+        settings.settings.first?.payType ?? .hourly
+    }
+
+    private func showStoredWage() {
+        guard let setting = settings.settings.first else { return }
+        let wage = setting.payType == .monthly ? setting.monthlySalary : setting.hourlyRate
+        wageText = wage > 0 ? wage.formatted(.number.locale(SwedishMarket.locale).grouping(.never)) : ""
     }
 
     private var vacationBinding: Binding<Decimal> {

@@ -7,6 +7,7 @@ final class TaxRefundViewModel {
     private let earningsViewModel: EarningsViewModel
     private let calculator: TaxRefundCalculator
     private let calendar: Calendar
+    private let now: Date
 
     var selectedIncomeYear: Int
     private(set) var forecast: TaxRefundForecast?
@@ -21,11 +22,10 @@ final class TaxRefundViewModel {
         self.earningsViewModel = earningsViewModel
         self.calculator = calculator
         self.calendar = calendar
+        self.now = now
         let currentYear = calendar.component(.year, from: now)
-        self.selectedIncomeYear = Self.supportedIncomeYears(currentYear: currentYear)
-            .first { $0 <= currentYear - 1 }
-            ?? Self.supportedIncomeYears(currentYear: currentYear).first
-            ?? currentYear - 1
+        // Opened from the current month's earnings, so it starts on the same year.
+        self.selectedIncomeYear = Self.supportedIncomeYears(currentYear: currentYear).first ?? currentYear
     }
 
     var availableIncomeYears: [Int] {
@@ -69,6 +69,20 @@ final class TaxRefundViewModel {
                     paySettingsProvider: provider
                 )
                 monthlyEarnings[month, default: EarningsBreakdown()] += breakdown
+            }
+        }
+
+        // A salary is paid every month from the first shift until now, also in
+        // months off, and in later months that have shifts.
+        if let firstShift = try earningsViewModel.shiftRepository.firstShift() {
+            let first = WorkMonth(containing: firstShift.start).key
+            let current = WorkMonth(containing: now).key
+            for number in 1...12 {
+                let month = WorkMonth(year: year, month: number)
+                guard (first...max(first, current)).contains(month.key) || monthlyEarnings[number] != nil else { continue }
+                let salary = earningsViewModel.settingsVM.unscheduledSalary(in: month)
+                guard salary.grossPay > 0 else { continue }
+                monthlyEarnings[number, default: EarningsBreakdown()] += salary
             }
         }
 

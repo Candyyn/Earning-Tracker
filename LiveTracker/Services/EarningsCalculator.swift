@@ -55,62 +55,11 @@ struct HoursByShiftType: Equatable {
     }
 }
 
-struct RateSchedule {
-    static let standard = RateSchedule(dayStartHour: 8, eveningStartHour: 18)
-
-    let dayStartHour: Int
-    let eveningStartHour: Int
-
-    func shiftType(for date: Date, calendar: Calendar, holidays: [HolidayDates]) -> ShiftType {
-        if holidays.contains(where: { $0.isTierB(date: date, calendar: calendar) }) {
-            return .holidayMajor
-        }
-        if holidays.contains(where: { $0.isTierA(date: date, calendar: calendar) }) {
-            return .holiday
-        }
-
-        let weekday = calendar.component(.weekday, from: date)
-        if weekday == 1 || weekday == 7 {
-            return .weekend
-        }
-
-        let hour = calendar.component(.hour, from: date)
-        if hour >= dayStartHour && hour < eveningStartHour {
-            return .day
-        } else if hour >= eveningStartHour {
-            return .evening
-        } else {
-            return .night
-        }
-    }
-
-    func nextBoundary(after date: Date, calendar: Calendar, holidayBoundaries: [Date]) -> Date {
-        let timeBoundaries = [
-            nextTimeBoundary(after: date, hour: dayStartHour, calendar: calendar),
-            nextTimeBoundary(after: date, hour: eveningStartHour, calendar: calendar),
-            calendar.nextDate(after: date, matching: DateComponents(hour: 0, minute: 0, second: 0), matchingPolicy: .nextTime)
-        ].compactMap { $0 }
-
-        let candidates = timeBoundaries + holidayBoundaries.filter { $0 > date }
-        return candidates.min() ?? date.addingTimeInterval(60 * 60)
-    }
-
-    private func nextTimeBoundary(after date: Date, hour: Int, calendar: Calendar) -> Date? {
-        calendar.nextDate(
-            after: date,
-            matching: DateComponents(hour: hour, minute: 0, second: 0),
-            matchingPolicy: .nextTime
-        )
-    }
-}
-
 final class EarningsCalculator: EarningsCalculating {
     private let holidayService: HolidayProviding
-    private let schedule: RateSchedule
     
-    init(holidayService: HolidayProviding, schedule: RateSchedule = .standard) {
+    init(holidayService: HolidayProviding) {
         self.holidayService = holidayService
-        self.schedule = schedule
     }
     
     func earningsForFullShift(_ shift: Shift, calendar: Calendar, paySettingsProvider: (Date) -> PaySettings?) -> Decimal {
@@ -118,13 +67,7 @@ final class EarningsCalculator: EarningsCalculating {
     }
 
     func earningsForActiveShift(_ shift: Shift, now: Date, calendar: Calendar, paySettingsProvider: (Date) -> PaySettings?) -> Decimal {
-        let workedUntil = min(now, shift.end)
-        let segments = workSegments(for: shift, workedUntil: workedUntil)
-        var total: Decimal = 0
-        for segment in segments {
-            total += earningsForSegment(from: segment.start, to: segment.end, calendar: calendar, paySettingsProvider: paySettingsProvider)
-        }
-        return total
+        breakdown(for: shift, workedUntil: now, within: nil, calendar: calendar, paySettingsProvider: paySettingsProvider).netPay
     }
 
     func workSegments(for shift: Shift, workedUntil: Date) -> [WorkSegment] {
@@ -173,24 +116,22 @@ final class EarningsCalculator: EarningsCalculating {
         }
     }
 
-    func nextRateBoundary(after date: Date, calendar: Calendar) -> Date {
+    /// The next time the hourly rate may change: a new OB window, a public
+    /// holiday, another month or another pay period.
+    func nextRateBoundary(after date: Date, calendar: Calendar, paySettingsProvider: (Date) -> PaySettings?) -> Date {
+        let settings = paySettingsProvider(date)
         let year = calendar.component(.year, from: date)
-        let holidays = holidayService.cachedHolidays(for: year, calendar: calendar)
-        let nextYearHolidays = holidayService.cachedHolidays(for: year + 1, calendar: calendar)
-        let previousYearHolidays = holidayService.cachedHolidays(for: year - 1, calendar: calendar)
+        let holidayBoundaries = holidayDates(around: year, calendar: calendar).flatMap(\.allBoundaries)
 
-        let holidayBoundaries = [
-            holidays,
-            nextYearHolidays,
-            previousYearHolidays
-        ]
-        .flatMap { $0.allBoundaries }
-
-        return schedule.nextBoundary(after: date, calendar: calendar, holidayBoundaries: holidayBoundaries)
-    }
-
-    func earningsForSegment(from start: Date, to end: Date, calendar: Calendar, paySettingsProvider: (Date) -> PaySettings?) -> Decimal {
-        breakdownForSegment(from: start, to: end, calendar: calendar, paySettingsProvider: paySettingsProvider).netPay
+        var boundary = (settings?.obWindows ?? .standard)
+            .nextBoundary(after: date, calendar: calendar, holidayBoundaries: holidayBoundaries)
+        // Each month can have its own hours, which changes the rate.
+        boundary = min(boundary, WorkMonth(containing: date).next.start)
+        // A new pay period (e.g. a raise) can start mid-shift.
+        if let periodEnd = settings?.endRange, periodEnd > date {
+            return min(boundary, periodEnd)
+        }
+        return boundary
     }
 
     func breakdownForFullShift(
@@ -198,14 +139,7 @@ final class EarningsCalculator: EarningsCalculating {
         calendar: Calendar,
         paySettingsProvider: (Date) -> PaySettings?
     ) -> EarningsBreakdown {
-        workSegments(for: shift, workedUntil: shift.end).reduce(into: EarningsBreakdown()) { total, segment in
-            total += breakdownForSegment(
-                from: segment.start,
-                to: segment.end,
-                calendar: calendar,
-                paySettingsProvider: paySettingsProvider
-            )
-        }
+        breakdown(for: shift, workedUntil: shift.end, within: nil, calendar: calendar, paySettingsProvider: paySettingsProvider)
     }
 
     func breakdownForSegment(
@@ -221,15 +155,14 @@ final class EarningsCalculator: EarningsCalculating {
 
         while currentTime < end {
             let settings = paySettingsProvider(currentTime)
-            var segmentEnd = min(end, nextRateBoundary(after: currentTime, calendar: calendar))
-            // A new pay period (e.g. a raise) can start mid-shift.
-            if let periodEnd = settings?.endRange, periodEnd > currentTime {
-                segmentEnd = min(segmentEnd, periodEnd)
-            }
+            let segmentEnd = min(
+                end,
+                nextRateBoundary(after: currentTime, calendar: calendar, paySettingsProvider: paySettingsProvider)
+            )
             let hours = segmentEnd.timeIntervalSince(currentTime) / 3600
 
             if let settings {
-                let type = currentType(for: currentTime, calendar: calendar)
+                let type = currentType(for: currentTime, calendar: calendar, paySettingsProvider: paySettingsProvider)
                 let rate = settings.rateBreakdown(for: type)
                 result.grossPay += rate.grossPay.multiplied(by: hours)
                 result.vacationPay += rate.vacationPay.multiplied(by: hours)
@@ -242,36 +175,17 @@ final class EarningsCalculator: EarningsCalculating {
         return result
     }
     
-    func earningsForShift(from start: Date, to end: Date, calendar: Calendar = SwedishMarket.calendar, paySettingsProvider: (Date) -> PaySettings?) -> Decimal {
-        earningsForSegment(from: start, to: end, calendar: calendar, paySettingsProvider: paySettingsProvider)
-    }
-
     func hourlyRate(for date: Date, calendar: Calendar = SwedishMarket.calendar, paySettingsProvider: (Date) -> PaySettings?) -> Decimal {
         guard let selectedPay = paySettingsProvider(date) else { return 0 }
 
-        let year = calendar.component(.year, from: date)
-
-        let holidays = holidayDates(around: year, calendar: calendar)
-        switch schedule.shiftType(for: date, calendar: calendar, holidays: holidays) {
-        case .holidayMajor:
-            return selectedPay.holidayRateB
-        case .holiday:
-            return selectedPay.holidayRateA
-        case .weekend:
-            return selectedPay.weekendRate
-        case .day:
-            return selectedPay.dayRate
-        case .evening:
-            return selectedPay.eveningRate
-        case .night:
-            return selectedPay.nightRate
-        }
+        return selectedPay.netRate(for: currentType(for: date, calendar: calendar, paySettingsProvider: paySettingsProvider))
     }
     
-    func currentType(for date: Date, calendar: Calendar = SwedishMarket.calendar) -> ShiftType {
+    func currentType(for date: Date, calendar: Calendar = SwedishMarket.calendar, paySettingsProvider: (Date) -> PaySettings?) -> ShiftType {
         let year = calendar.component(.year, from: date)
         let holidays = holidayDates(around: year, calendar: calendar)
-        return schedule.shiftType(for: date, calendar: calendar, holidays: holidays)
+        return (paySettingsProvider(date)?.obWindows ?? .standard)
+            .shiftType(for: date, calendar: calendar, holidays: holidays)
     }
 
     private func holidayDates(around year: Int, calendar: Calendar) -> [HolidayDates] {

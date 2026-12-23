@@ -33,7 +33,6 @@ actor ShiftSyncActor: ModelActor {
     /// iCloud account refresh can serve incomplete snapshots for minutes.
     static let missingGracePeriod: TimeInterval = 15 * 60
 
-    
     let modelContainer: ModelContainer
     let modelExecutor: any ModelExecutor
     
@@ -128,4 +127,5 @@ actor ShiftSyncActor: ModelActor {
         }
         
         try modelContext.save()
-    }}
+    }
+}
