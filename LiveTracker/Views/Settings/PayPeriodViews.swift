@@ -219,7 +219,7 @@ struct TaxSettingsSection: View {
             }
         } footer: {
             if setting?.taxMode == .flat {
-                Text("Använd fast procent för extrajobb (sidoinkomst, oftast 30 %) eller om du har jämkning.")
+                Text("Använd fast procent för extrajobb (sidoinkomst, oftast 30 %). Har du jämkning väljer du Skattetabell och lägger in beslutet där.")
             } else {
                 setting?.payType == .monthly
                     ? Text("Kommunalskatten står på ditt skattebesked eller lönebesked (kommun och region tillsammans).")

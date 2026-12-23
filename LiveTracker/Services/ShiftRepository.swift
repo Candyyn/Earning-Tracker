@@ -101,6 +101,12 @@ final class ShiftRepository {
         return try modelContext.fetch(descriptor).first
     }
 
+    func latestShift() throws -> Shift? {
+        var descriptor = FetchDescriptor<Shift>(sortBy: [SortDescriptor(\Shift.start, order: .reverse)])
+        descriptor.fetchLimit = 1
+        return try modelContext.fetch(descriptor).first
+    }
+
     func shifts(from start: Date, to end: Date) throws -> [Shift] {
         let descriptor = FetchDescriptor<Shift>(
             predicate: #Predicate { shift in

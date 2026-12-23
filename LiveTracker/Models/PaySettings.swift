@@ -100,6 +100,9 @@ struct PaySettings: Identifiable, Codable, Equatable {
     var taxMode: TaxMode = .table
     /// Used when `taxMode` is `.flat`.
     var taxRate: Decimal = Self.defaultTaxRate
+    /// Set for a month with a tax decision (jämkning), which goes before the
+    /// tax table. Not stored with the period.
+    var adjustedTaxRate: Decimal?
     /// Municipal plus regional rate from the tax decision, used by `.table`.
     var municipalTaxRate: Decimal = Self.defaultMunicipalTaxRate
     /// Typical hours per month; sets the income level the tax table applies,
@@ -236,6 +239,8 @@ struct PaySettings: Identifiable, Codable, Equatable {
         switch taxMode {
         case .flat:
             withholdingRate = taxRate
+        case .table where adjustedTaxRate != nil:
+            withholdingRate = adjustedTaxRate ?? 0
         case .table:
             let monthlyTaxable = payType == .monthly
                 ? monthlySalary

@@ -162,7 +162,8 @@ struct ModernMainView: View {
                 )
                     .id(shiftLinkRequest?.id)
                     .toolbar {
-                        ToolbarItem {
+                        // Opposite "+", so the two are not mixed up.
+                        ToolbarItem(placement: .topBarLeading) {
                             Button("Klar") { showShifts.toggle() }
                         }
                     }

@@ -26,7 +26,7 @@ struct SettingsView: View {
                 } label: {
                     LabeledContent {
                         Text(calendarValue(calendarSync))
-                            .foregroundStyle(calendarNeedsAttention(calendarSync) ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                            .foregroundStyle(calendarSync.needsAttention ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
                     } label: {
                         Label("Kalender", systemImage: "calendar")
                     }
@@ -73,13 +73,5 @@ struct SettingsView: View {
         return sync.needsCalendarChoice
             ? String(localized: "Välj")
             : sync.selectedCalendarTitle ?? sync.state.title
-    }
-
-    private func calendarNeedsAttention(_ sync: CalendarSyncCoordinator) -> Bool {
-        switch sync.state {
-        case .denied, .failed: true
-        case .connected: sync.needsCalendarChoice
-        case .disconnected, .syncing: false
-        }
     }
 }

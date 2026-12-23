@@ -28,6 +28,23 @@ final class SettingsViewModel {
         }
     }
     
+    private var taxAdjustmentRates: [WorkMonth: Decimal] = [:] {
+        didSet {
+            revision &+= 1
+            do {
+                try store.saveTaxAdjustments(taxAdjustmentRates)
+                persistenceError = nil
+            } catch {
+                persistenceError = String(localized: "Dina löneinställningar kunde inte sparas: \(error.localizedDescription)")
+            }
+            changeHandler?()
+        }
+    }
+
+    /// For a draft: the settings it was made from. Tax decisions are not part
+    /// of a pay period, so a draft always uses the saved ones.
+    @ObservationIgnored private var original: SettingsViewModel?
+
     var showEarned: Bool {
         didSet { defaults.set(showEarned, forKey: "ShowEarned") }
     }
@@ -81,6 +98,7 @@ final class SettingsViewModel {
 
         do {
             monthHours = try self.store.loadMonthHours()
+            taxAdjustmentRates = try self.store.loadTaxAdjustments()
             let stored = try self.store.load()
             if !stored.isEmpty {
                 settings = try Self.normalized(stored)
@@ -120,14 +138,15 @@ final class SettingsViewModel {
     /// month's hours. The tax table's level for hourly pay follows the hours of
     /// the shifts in the month, so no hours have to be entered.
     func paySettings(for date: Date) -> PaySettings? {
-        guard let period = payPeriod(for: date) else { return nil }
+        guard var period = payPeriod(for: date) else { return nil }
+        let month = WorkMonth(containing: date)
+        period.adjustedTaxRate = taxAdjustment(in: month)?.rate
         if period.payType == .monthly {
-            return salaryPart(of: period, in: WorkMonth(containing: date))?.settings ?? period
+            return salaryPart(of: period, in: month)?.settings ?? period
         }
         guard period.taxMode == .table else { return period }
 
         dropOutdatedAdjustments()
-        let month = WorkMonth(containing: date)
         let key = AdjustedKey(periodID: period.id, month: month)
         if let cached = adjustedSettings[key] { return cached }
         var adjusted = period
@@ -135,14 +154,15 @@ final class SettingsViewModel {
         let hours = Decimal(scheduledHours(month.interval))
         if hours > 0 {
             adjusted.expectedMonthlyHours = hours
-            adjusted.recalculateRates()
         }
+        adjusted.recalculateRates()
         adjustedSettings[key] = adjusted
         return adjusted
     }
 
     private func dropOutdatedAdjustments() {
         let shiftRevision = shiftRevision()
+        let revision = revision &+ (original?.revision ?? 0)
         guard adjustedRevision != revision || adjustedShiftRevision != shiftRevision else { return }
         adjustedSettings.removeAll()
         salaryParts.removeAll()
@@ -154,6 +174,8 @@ final class SettingsViewModel {
         dropOutdatedAdjustments()
         let key = AdjustedKey(periodID: period.id, month: month)
         if let cached = salaryParts[key] { return cached }
+        var period = period
+        period.adjustedTaxRate = taxAdjustment(in: month)?.rate
         let part = SalaryMonthPart(
             period: period,
             month: month,
@@ -217,6 +239,29 @@ final class SettingsViewModel {
         changeHandler = handler
     }
 
+    // MARK: - Tax decisions
+
+    /// Decisions about jämkning, oldest first.
+    var taxAdjustments: [TaxAdjustment] {
+        original?.taxAdjustments ?? TaxAdjustment.all(from: taxAdjustmentRates)
+    }
+
+    func taxAdjustment(in month: WorkMonth) -> TaxAdjustment? {
+        taxAdjustments.first { $0.applies(in: month) }
+    }
+
+    /// Saves a decision, moving it when `replacing` is another month.
+    func setTaxAdjustment(rate: Decimal, from month: WorkMonth, replacing previous: WorkMonth? = nil) {
+        var rates = taxAdjustmentRates
+        if let previous { rates[previous] = nil }
+        rates[month] = rate.clamped(to: 0...1)
+        taxAdjustmentRates = rates
+    }
+
+    func removeTaxAdjustment(from month: WorkMonth) {
+        taxAdjustmentRates[month] = nil
+    }
+
     // MARK: - Changing pay
 
     /// A separate copy of one pay period for an edit page. Changes to it are
@@ -227,6 +272,7 @@ final class SettingsViewModel {
     }
 
     private init(draft period: PaySettings, of original: SettingsViewModel) {
+        self.original = original
         defaults = original.defaults
         store = InMemoryPaySettingsStore()
         showEarned = original.showEarned

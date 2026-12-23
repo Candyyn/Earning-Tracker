@@ -186,6 +186,54 @@ struct TrackingAndSyncTests {
         #expect(try #require(settings.paySettings(for: august)).withholdingRate == usual)
     }
 
+    @Test func aTaxDecisionAppliesFromItsMonthUntilTheYearEnds() throws {
+        let deps = try makeDependencies(now: try date(2026, 7, 10, 12))
+        let settings = deps.viewModel.settingsVM
+        let id = try #require(settings.settings.first?.id)
+        settings.updateTaxMode(for: id, to: .table)
+        func rate(_ year: Int, _ month: Int) throws -> Decimal {
+            try #require(settings.paySettings(for: try date(year, month, 10, 12))).withholdingRate
+        }
+        let table = try rate(2026, 5)
+
+        settings.setTaxAdjustment(rate: .exact("0.12"), from: WorkMonth(year: 2026, month: 3))
+        #expect(try rate(2026, 2) == table)
+        #expect(try rate(2026, 3) == .exact("0.12"))
+        #expect(try rate(2026, 12) == .exact("0.12"))
+        #expect(try rate(2027, 1) == table)
+
+        // A newer decision the same year takes over, also at 0 %.
+        settings.setTaxAdjustment(rate: 0, from: WorkMonth(year: 2026, month: 9))
+        #expect(try rate(2026, 8) == .exact("0.12"))
+        #expect(try rate(2026, 9) == 0)
+        #expect(settings.taxAdjustments.map(\.lastMonth.month) == [8, 12])
+
+        // A raise leaves it alone, and it counts in what a shift gives.
+        var raise = try #require(settings.settings.first)
+        raise.hourlyRate = 200
+        #expect(settings.changePay(for: id, to: raise, from: try date(2026, 6, 1, 0)) != nil)
+        let shift = Shift(start: try date(2026, 6, 10, 8), end: try date(2026, 6, 10, 16))
+        try deps.viewModel.shiftRepository.insert(shift)
+        let pay = Decimal(200) * (1 + PaySettings.defaultVacationBonusRate) * 8 * .exact("0.88")
+        #expect(abs((deps.viewModel.earningsForFullShift(shift) - pay).doubleValue) < 0.001)
+
+        // A monthly salary follows it too; a fixed rate does not.
+        let latest = try #require(settings.settings.last?.id)
+        settings.updatePayType(for: latest, to: .monthly)
+        settings.updateMonthlySalary(for: latest, to: 30_000)
+        #expect(try rate(2026, 7) == .exact("0.12"))
+        let draft = try #require(settings.makeDraft(of: latest))
+        settings.setTaxAdjustment(rate: .exact("0.15"), from: WorkMonth(year: 2026, month: 7))
+        #expect(draft.paySettings(for: try date(2026, 7, 10, 12))?.withholdingRate == .exact("0.15"))
+        settings.updateTaxMode(for: latest, to: .flat)
+        #expect(try rate(2026, 7) == PaySettings.defaultTaxRate)
+
+        settings.updateTaxMode(for: latest, to: .table)
+        for adjustment in settings.taxAdjustments { settings.removeTaxAdjustment(from: adjustment.firstMonth) }
+        #expect(settings.taxAdjustments.isEmpty)
+        #expect(settings.paySettings(for: try date(2026, 7, 10, 12))?.adjustedTaxRate == nil)
+    }
+
     @Test func aBackdatedWageKeepsTaxAndLaterPeriods() throws {
         let deps = try makeDependencies(now: try date(2026, 7, 10, 12))
         let settings = deps.viewModel.settingsVM

@@ -23,6 +23,25 @@ struct ShiftView: View {
         let hours = viewModel.workedHoursByType(for: monthShifts, within: month)
 
         List {
+            // Sync works in the background and only shows up when it cannot.
+            if viewModel.calendarSync.isEnabled, viewModel.calendarSync.needsAttention {
+                Section {
+                    NavigationLink {
+                        CalendarSettingsView(earningsViewModel: viewModel)
+                    } label: {
+                        Label {
+                            Text(viewModel.calendarSync.needsCalendarChoice
+                                ? String(localized: "Välj kalender för dina pass")
+                                : viewModel.calendarSync.state.title)
+                        } icon: {
+                            Image(systemName: "exclamationmark.triangle")
+                                .foregroundStyle(.orange)
+                        }
+                    }
+                    .accessibilityIdentifier("shifts.calendarProblem")
+                }
+            }
+
             Section {
                 MonthNavigator(
                     selectedMonth: editor.selectedMonth,
@@ -61,13 +80,20 @@ struct ShiftView: View {
                     .listRowInsets(EdgeInsets())
                 }
             } else {
-                Section("Översikt") {
-                    MonthlyShiftSummary(
-                        shiftCount: monthShifts.count,
-                        hours: hours.total,
-                        earnings: month.map { viewModel.expectedEarnings(for: monthShifts, in: $0) } ?? 0,
-                        breakdown: breakdown(for: monthShifts, hours: hours)
-                    )
+                let earnings = month.map { viewModel.expectedEarnings(for: monthShifts, in: $0) } ?? 0
+                Section {
+                    NavigationLink {
+                        MonthSummaryView(
+                            month: editor.selectedMonth,
+                            shiftCount: monthShifts.count,
+                            hours: hours.total,
+                            earnings: earnings,
+                            breakdown: breakdown(for: monthShifts, hours: hours)
+                        )
+                    } label: {
+                        MonthSummaryRow(shiftCount: monthShifts.count, hours: hours.total, earnings: earnings)
+                    }
+                    .accessibilityIdentifier("shifts.summary")
                 }
 
                 ForEach(grouped(monthShifts), id: \.day) { group in
@@ -103,10 +129,7 @@ struct ShiftView: View {
         .navigationTitle("Arbetspass")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                CalendarSyncMenu(viewModel: viewModel, editor: editor)
-            }
-            ToolbarItemGroup(placement: .topBarTrailing) {
+            ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     editor.presentNewShift(in: editor.selectedMonth)
                 } label: {
@@ -237,99 +260,6 @@ private struct MonthNavigator: View {
             .accessibilityLabel("Nästa månad")
             .accessibilityIdentifier("shifts.nextMonth")
             .buttonStyle(.borderless)
-        }
-    }
-}
-
-private struct ShiftTypeBreakdown: Identifiable {
-    let type: ShiftType
-    let shiftCount: Int
-    let hours: Double
-
-    var id: ShiftType { type }
-}
-
-private struct MonthlyShiftSummary: View {
-    let shiftCount: Int
-    let hours: Double
-    let earnings: Decimal
-    let breakdown: [ShiftTypeBreakdown]
-
-    var body: some View {
-        VStack(spacing: 0) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 16) {
-                    metric(title: "Pass", value: shiftCount.formatted(.number.locale(SwedishMarket.locale)))
-                    Divider()
-                    metric(title: "Timmar", value: formattedHours(hours))
-                    Divider()
-                    metric(title: "Beräknat", value: SwedishMarket.currencyWithOre(earnings))
-                        .privacySensitive()
-                }
-
-                VStack(spacing: 10) {
-                    LabeledContent("Pass", value: shiftCount.formatted(.number.locale(SwedishMarket.locale)))
-                    LabeledContent("Timmar", value: formattedHours(hours))
-                    LabeledContent("Beräknat", value: SwedishMarket.currencyWithOre(earnings))
-                        .privacySensitive()
-                }
-            }
-            .padding(.vertical, 4)
-
-            if !breakdown.isEmpty {
-                Divider()
-                    .padding(.vertical, 10)
-
-                VStack(spacing: 12) {
-                    ForEach(breakdown) { item in
-                        HStack(spacing: 12) {
-                            Image(systemName: item.type.systemImage)
-                                .foregroundStyle(item.type.tint)
-                                .frame(width: 24)
-
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(item.type.displayName)
-                                Text(shiftCountText(item.shiftCount))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-
-                            Spacer(minLength: 8)
-
-                            Text(formattedHours(item.hours))
-                                .font(.body.weight(.semibold))
-                                .monospacedDigit()
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
-                }
-            }
-        }
-    }
-
-    private func metric(title: LocalizedStringKey, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Text(value)
-                .font(.body.weight(.semibold))
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func formattedHours(_ hours: Double) -> String {
-        SwedishMarket.hours(hours)
-    }
-
-    private func shiftCountText(_ count: Int) -> String {
-        switch count {
-        case 0: String(localized: "Del av blandade pass")
-        case 1: String(localized: "Huvudtyp för 1 pass")
-        default: String(localized: "Huvudtyp för \(count) pass")
         }
     }
 }

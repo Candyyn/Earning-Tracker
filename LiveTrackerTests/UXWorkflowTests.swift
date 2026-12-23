@@ -141,6 +141,33 @@ struct UXWorkflowTests {
         #expect(editor.start == calendar.date(from: DateComponents(year: 2026, month: 7, day: 1, hour: 9)))
     }
 
+    @Test func newShiftRepeatsTheLatestShiftsTimes() throws {
+        let now = try #require(calendar.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 14, minute: 37)))
+        func date(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date? {
+            calendar.date(from: DateComponents(year: 2026, month: 6, day: day, hour: hour, minute: minute))
+        }
+        let dependencies = try makeDependencies(now: now)
+        let editor = ShiftEditorViewModel(earningsViewModel: dependencies.viewModel, calendar: calendar, now: { now })
+
+        // Without shifts it starts on a round time.
+        editor.presentNewShift()
+        #expect(editor.start == date(15, 14, 30))
+        #expect(editor.isValid)
+
+        let night = Shift(
+            start: try #require(date(10, 22)), end: try #require(date(11, 7)),
+            breakStart: date(11, 2), breakEnd: date(11, 2, 30), breakPaid: true
+        )
+        try dependencies.viewModel.shiftRepository.insert(night)
+        editor.presentNewShift()
+        #expect(editor.start == date(15, 22))
+        #expect(editor.end == date(16, 7))
+        #expect(editor.includeBreak && editor.breakPaid)
+        #expect(editor.breakStart == date(16, 2))
+        #expect(editor.breakEnd == date(16, 2, 30))
+        #expect(editor.isValid && !editor.isDirty)
+    }
+
     @Test func repositoryRefreshesWhenTheCalendarMonthChanges() throws {
         let june = try #require(calendar.date(
             from: DateComponents(year: 2026, month: 6, day: 15)

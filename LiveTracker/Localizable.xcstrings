@@ -67,6 +67,28 @@
         }
       }
     },
+    "%lld pass · %@": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld shift · %2$@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld shifts · %2$@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "7-10 april 2026": {
       "localizations": {
         "en": {
@@ -147,12 +169,12 @@
         }
       }
     },
-    "Använd fast procent för extrajobb (sidoinkomst, oftast 30 %) eller om du har jämkning.": {
+    "Använd fast procent för extrajobb (sidoinkomst, oftast 30 %). Har du jämkning väljer du Skattetabell och lägger in beslutet där.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use a fixed percentage for a secondary job (usually 30 %) or if you have a tax adjustment decision (jämkning)."
+            "value": "Use a fixed rate for a second job (usually 30%). If you have a tax adjustment, choose Tax table and add the decision there."
           }
         }
       }
@@ -423,6 +445,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The chosen calendar could not be found. Choose a calendar again under Settings > Calendar. Nothing was synced."
+          }
+        }
+      }
+    },
+    "Det finns redan ett beslut från den månaden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is already a decision from that month."
           }
         }
       }
@@ -717,6 +749,16 @@
         }
       }
     },
+    "Har du fått ett beslut om jämkning från Skatteverket används procentsatsen i beslutet i stället för skattetabellen. Det gäller längst till årets slut. Sedan används skattetabellen igen, tills du lägger in ett nytt beslut.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If the Swedish Tax Agency has given you a tax adjustment (jämkning), the rate in the decision is used instead of the tax table. It applies until the end of the year at most. After that the tax table is used again, until you add a new decision."
+          }
+        }
+      }
+    },
     "Hela dygnet": {
       "localizations": {
         "en": {
@@ -833,6 +875,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No shifts"
+          }
+        }
+      }
+    },
+    "Ingen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
           }
         }
       }
@@ -957,6 +1009,26 @@
         }
       }
     },
+    "Jämkning": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tax adjustment"
+          }
+        }
+      }
+    },
+    "Jämkning %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjusted %@"
+          }
+        }
+      }
+    },
     "Kalender": {
       "localizations": {
         "en": {
@@ -1003,16 +1075,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Calendar sync"
-          }
-        }
-      }
-    },
-    "Kalendersynk: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Calendar sync: %@"
           }
         }
       }
@@ -1167,12 +1229,32 @@
         }
       }
     },
+    "Lägg in beslutet från Skatteverket om du har jämkning.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add the decision from the Swedish Tax Agency if you have a tax adjustment (jämkning)."
+          }
+        }
+      }
+    },
     "Lägg till": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Add"
+          }
+        }
+      }
+    },
+    "Lägg till beslut": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add decision"
           }
         }
       }
@@ -1473,6 +1555,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "New wage"
+          }
+        }
+      }
+    },
+    "Nytt beslut": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New decision"
           }
         }
       }
@@ -1907,12 +1999,42 @@
         }
       }
     },
+    "Skatt enligt beslutet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tax in the decision"
+          }
+        }
+      }
+    },
     "Skatt och OB-tillägg följer med från lönen innan och kan ändras efteråt.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Tax and unsocial-hours pay carry over from the previous wage and can be changed afterwards."
+          }
+        }
+      }
+    },
+    "Skatten måste vara mellan 0 och 100 %.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tax must be between 0 and 100%."
+          }
+        }
+      }
+    },
+    "Skatten räknas om för månaderna som beslutet gällde.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tax is recalculated for the months the decision covered."
           }
         }
       }
@@ -2159,16 +2281,6 @@
         }
       }
     },
-    "Synkar...": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Syncing..."
-          }
-        }
-      }
-    },
     "Sysselsättningsgrad": {
       "localizations": {
         "en": {
@@ -2195,6 +2307,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Delete"
+          }
+        }
+      }
+    },
+    "Ta bort beslut": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove decision"
+          }
+        }
+      }
+    },
+    "Ta bort beslutet?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove the decision?"
           }
         }
       }
@@ -2469,6 +2601,16 @@
         }
       }
     },
+    "Välj den första månaden som får det nya skatteavdraget. Beslutet gäller till och med december %@, om du inte lägger in ett nyare.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the first month with the new tax rate. The decision applies through December %@, unless you add a newer one."
+          }
+        }
+      }
+    },
     "Välj ett datum om något har ändrats, till exempel en ny lön. Rätta om uppgiften var fel från början. Då räknas alla pass i löneperioden om.": {
       "localizations": {
         "en": {
@@ -2485,6 +2627,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose calendar"
+          }
+        }
+      }
+    },
+    "Välj kalender för dina pass": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a calendar for your shifts"
           }
         }
       }
@@ -2515,6 +2667,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "h"
+          }
+        }
+      }
+    },
+    "Ändra beslut": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit decision"
           }
         }
       }
@@ -2555,16 +2717,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open Settings"
-          }
-        }
-      }
-    },
-    "Översikt": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Overview"
           }
         }
       }

@@ -40,8 +40,13 @@ final class LiveTrackerUITests: XCTestCase {
 
         let shiftRows = app.descendants(matching: .any).matching(identifier: "shifts.row")
         XCTAssertEqual(shiftRows.count, 1)
+        attachScreenshot(of: app, named: "Shift list")
+        tap(app.buttons["shifts.summary"], toShow: app.staticTexts["Timmar per typ"])
+        attachScreenshot(of: app, named: "Month summary")
+        app.navigationBars.buttons["Arbetspass"].firstMatch.tap()
 
         tap(app.buttons["shifts.add"], toShow: app.navigationBars["Nytt pass"])
+        attachScreenshot(of: app, named: "New shift")
         app.buttons["shiftEditor.save"].tap()
         XCTAssertTrue(waitForCount(shiftRows, 2))
 
@@ -102,7 +107,7 @@ final class LiveTrackerUITests: XCTestCase {
         openWageStep(in: app)
         XCTAssertFalse(next.isEnabled, "A wage is needed before continuing.")
         let wage = app.textFields["onboarding.hourlyRate"]
-        wage.tap()
+        tap(wage, toShow: app.keyboards.firstMatch)
         wage.typeText("180")
         XCTAssertTrue(next.waitForEnabled(timeout: 5))
 
@@ -135,7 +140,7 @@ final class LiveTrackerUITests: XCTestCase {
         XCTAssertTrue(wage.label.contains("Lön"), wage.label)
         XCTAssertFalse(wage.label.contains("kr"), "VoiceOver must not read hidden amounts: \(wage.label)")
         attachScreenshot(of: app, named: "Settings hidden")
-        app.navigationBars["Inställningar"].buttons["Klar"].tap()
+        closeSheet("Inställningar", in: app)
 
         tap(app.buttons["dashboard.earnings"], toShow: app.navigationBars["Intjänat"])
         for identifier in ["earnings.soFar", "earnings.expected"] {
@@ -146,7 +151,7 @@ final class LiveTrackerUITests: XCTestCase {
             XCTAssertTrue(spoken.contains("Belopp dolt"), spoken)
         }
         attachScreenshot(of: app, named: "Earnings hidden")
-        app.navigationBars["Intjänat"].buttons["Klar"].tap()
+        closeSheet("Intjänat", in: app)
 
         openShifts(in: app)
         attachScreenshot(of: app, named: "Shifts hidden")
@@ -177,7 +182,7 @@ final class LiveTrackerUITests: XCTestCase {
         tap(app.buttons["Månadslön"], toShow: app.textFields["Sysselsättningsgrad"])
         XCTAssertFalse(next.isEnabled)
         let wage = app.textFields["onboarding.hourlyRate"]
-        wage.tap()
+        tap(wage, toShow: app.keyboards.firstMatch)
         wage.typeText("32000")
         XCTAssertTrue(next.waitForEnabled(timeout: 5))
         attachScreenshot(of: app, named: "Monthly salary")
@@ -194,6 +199,29 @@ final class LiveTrackerUITests: XCTestCase {
         tap(app.buttons["payEdit.cancel"], toShow: app.buttons["settings.tax"])
         XCTAssertFalse(app.buttons["settings.hours"].exists)
         attachScreenshot(of: app, named: "Settings hourly")
+    }
+
+    @MainActor
+    func testATaxDecisionReplacesTheTaxTable() throws {
+        let app = launchApp(seedData: true)
+
+        openSetting("tax", titled: "Skatt", in: app)
+        tap(app.buttons["settings.taxAdjustments"], toShow: app.navigationBars["Jämkning"])
+        tap(app.buttons["taxAdjustment.add"], toShow: app.navigationBars["Nytt beslut"])
+        XCTAssertFalse(app.buttons["taxAdjustment.save"].isEnabled)
+        let percent = app.textFields["taxAdjustment.percent"]
+        tap(percent, toShow: app.keyboards.firstMatch)
+        percent.typeText("12")
+        attachScreenshot(of: app, named: "New decision")
+        let rows = app.buttons.matching(identifier: "taxAdjustment.row")
+        tap(app.buttons["taxAdjustment.save"], toShow: rows.firstMatch)
+        XCTAssertTrue(rows.firstMatch.label.contains("12"), rows.firstMatch.label)
+        attachScreenshot(of: app, named: "Decisions")
+
+        tap(app.navigationBars["Jämkning"].buttons.firstMatch, toShow: app.navigationBars["Skatt"])
+        attachScreenshot(of: app, named: "Tax with decision")
+        tap(app.buttons["payEdit.cancel"], toShow: app.buttons["settings.tax"])
+        XCTAssertTrue(app.buttons["settings.tax"].label.contains("Jämkning 12"), app.buttons["settings.tax"].label)
     }
 
     @MainActor
@@ -314,6 +342,17 @@ final class LiveTrackerUITests: XCTestCase {
             _ = element.waitForExistence(timeout: 4)
         }
         XCTAssertTrue(element.exists, "\(element) did not appear", file: file, line: line)
+    }
+
+    /// Taps "Klar" until the sheet is gone; a tap can be lost on a busy machine.
+    @MainActor
+    private func closeSheet(_ title: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let bar = app.navigationBars[title]
+        for _ in 0..<2 where bar.exists {
+            bar.buttons["Klar"].tap()
+            _ = bar.waitForNonExistence(timeout: 4)
+        }
+        XCTAssertFalse(bar.exists, "\(title) did not close", file: file, line: line)
     }
 
     @MainActor

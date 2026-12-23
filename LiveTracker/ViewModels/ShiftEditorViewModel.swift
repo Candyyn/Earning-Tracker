@@ -85,38 +85,50 @@ final class ShiftEditorViewModel {
         }
     }
 
-    func connectCalendar() async {
-        do {
-            try await earningsViewModel.connectCalendar()
-        } catch {
-            errorMessage = String(localized: "Kalendern kunde inte anslutas: \(error.localizedDescription)")
-        }
-    }
-
     /// Starts a shift today, or on the first of `month` when that is another
-    /// month than the current one.
+    /// month than the current one. Its times are those of the latest shift,
+    /// since most people work the same hours again.
     func presentNewShift(in month: Date? = nil) {
         let currentDate = now()
-        let targetDate = month.flatMap {
+        let day = month.flatMap {
             calendar.isDate($0, equalTo: currentDate, toGranularity: .month) ? nil : $0
         } ?? currentDate
-        let dateComponents = calendar.dateComponents([.year, .month, .day], from: targetDate)
-        let timeComponents = calendar.dateComponents([.hour, .minute], from: currentDate)
-        var components = dateComponents
-        components.hour = timeComponents.hour
-        components.minute = timeComponents.minute
-        let proposedStart = calendar.date(from: components) ?? targetDate
-
-        start = proposedStart
-        end = proposedStart.addingTimeInterval(8 * 60 * 60)
-        breakStart = proposedStart.addingTimeInterval(4 * 60 * 60)
-        breakEnd = proposedStart.addingTimeInterval(5 * 60 * 60)
-        includeBreak = false
-        breakPaid = false
         editingShiftID = nil
         errorMessage = nil
+
+        if let latest = try? earningsViewModel.shiftRepository.latestShift() {
+            useTimes(of: latest, on: day)
+        } else {
+            let time = calendar.dateComponents([.hour, .minute], from: currentDate)
+            // The last quarter of an hour, rather than a time like 14:37.
+            let minute = (time.minute ?? 0) / 15 * 15
+            start = calendar.date(bySettingHour: time.hour ?? 8, minute: minute, second: 0, of: day) ?? day
+            end = start.addingTimeInterval(8 * 60 * 60)
+            includeBreak = false
+        }
+        if !includeBreak {
+            breakStart = start.addingTimeInterval(end.timeIntervalSince(start) / 2)
+            breakEnd = min(breakStart.addingTimeInterval(60 * 60), end)
+            breakPaid = false
+        }
         originalSnapshot = snapshot
         isEditorPresented = true
+    }
+
+    private func useTimes(of shift: Shift, on day: Date) {
+        start = place(timeOf: shift.start, onOrAfter: calendar.startOfDay(for: day))
+        end = place(timeOf: shift.end, onOrAfter: start)
+        if end <= start {
+            end = calendar.date(byAdding: .day, value: 1, to: end) ?? end
+        }
+        if let shiftBreakStart = shift.breakStart, let shiftBreakEnd = shift.breakEnd {
+            includeBreak = true
+            breakPaid = shift.breakPaid
+            breakStart = place(timeOf: shiftBreakStart, onOrAfter: start)
+            breakEnd = place(timeOf: shiftBreakEnd, onOrAfter: breakStart)
+        } else {
+            includeBreak = false
+        }
     }
 
     func save() async {

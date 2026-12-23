@@ -52,9 +52,11 @@ struct PaySettingsRows: View {
     }
 
     private func tax(_ setting: PaySettings) -> String {
-        setting.taxMode == .table
-            ? String(localized: "Skattetabell")
-            : setting.taxRate.formatted(.percent.precision(.fractionLength(0...2)).locale(SwedishMarket.locale))
+        guard setting.taxMode == .table else { return setting.taxRate.formattedTaxRate }
+        if let rate = viewModel.currentRates(for: setting.id)?.adjustedTaxRate {
+            return String(localized: "Jämkning \(rate.formattedTaxRate)")
+        }
+        return String(localized: "Skattetabell")
     }
 
     private func ob(_ setting: PaySettings) -> String {
@@ -153,6 +155,21 @@ struct TaxSettingsView: View {
     var body: some View {
         PayEditPage(viewModel: viewModel, payPeriodID: payPeriodID, title: "Skatt") { draft in
             TaxSettingsSection(viewModel: draft, payPeriodID: payPeriodID)
+            if draft.settings.first?.taxMode == .table {
+                Section {
+                    NavigationLink {
+                        TaxAdjustmentsView(viewModel: viewModel)
+                    } label: {
+                        LabeledContent("Jämkning") {
+                            Text(viewModel.taxAdjustment(in: WorkMonth(containing: .now))?.rate.formattedTaxRate
+                                ?? String(localized: "Ingen"))
+                        }
+                    }
+                    .accessibilityIdentifier("settings.taxAdjustments")
+                } footer: {
+                    Text("Lägg in beslutet från Skatteverket om du har jämkning.")
+                }
+            }
         }
     }
 }

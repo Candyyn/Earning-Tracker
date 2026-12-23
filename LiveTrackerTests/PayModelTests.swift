@@ -317,7 +317,7 @@ struct PayModelTests {
 
     @Test func payPeriodsPersistInSwiftData() throws {
         let container = try ModelContainer(
-            for: Shift.self, PayPeriodRecord.self, MonthHoursRecord.self,
+            for: Shift.self, PayPeriodRecord.self, MonthHoursRecord.self, TaxAdjustmentRecord.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
         let store = SwiftDataPaySettingsStore(modelContext: container.mainContext)
@@ -335,6 +335,8 @@ struct PayModelTests {
         first.updateHours(in: WorkMonth(year: 2026, month: 6), to: 152)
         first.updateHours(in: WorkMonth(year: 2026, month: 7), to: 176)
         first.updateHours(in: WorkMonth(year: 2026, month: 7), to: nil)
+        first.setTaxAdjustment(rate: .exact("0.2"), from: WorkMonth(year: 2026, month: 2))
+        first.setTaxAdjustment(rate: .exact("0.12"), from: WorkMonth(year: 2026, month: 3), replacing: WorkMonth(year: 2026, month: 2))
 
         let reloaded = SettingsViewModel(defaults: makeDefaults(), store: store)
         let setting = try #require(reloaded.settings.first)
@@ -347,6 +349,8 @@ struct PayModelTests {
         #expect(setting.monthlySalary == 31_500)
         #expect(setting.employmentRate == .exact("0.75"))
         #expect(reloaded.monthHours == [WorkMonth(year: 2026, month: 6): 152])
+        #expect(reloaded.taxAdjustments.map(\.firstMonth) == [WorkMonth(year: 2026, month: 3)])
+        #expect(reloaded.taxAdjustments.first?.rate == .exact("0.12"))
         #expect(try container.mainContext.fetchCount(FetchDescriptor<PayPeriodRecord>()) == 1)
 
         let newID = try #require(reloaded.createPayPeriod())

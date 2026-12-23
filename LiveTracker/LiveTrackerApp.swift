@@ -20,7 +20,7 @@ struct LiveTrackerApp: App {
         do {
             let isUITesting = ProcessInfo.processInfo.arguments.contains("--ui-testing")
             let configuration = ModelConfiguration(isStoredInMemoryOnly: isUITesting)
-            let modelContainer = try ModelContainer(for: Shift.self, PayPeriodRecord.self, MonthHoursRecord.self, configurations: configuration)
+            let modelContainer = try ModelContainer(for: Shift.self, PayPeriodRecord.self, MonthHoursRecord.self, TaxAdjustmentRecord.self, configurations: configuration)
             let defaults: UserDefaults
             if isUITesting {
                 let suiteName = "LiveTracker.UITesting"

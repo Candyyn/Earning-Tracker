@@ -43,6 +43,15 @@ final class CalendarSyncCoordinator {
     private(set) var state: CalendarSyncState
     private(set) var isEnabled: Bool
 
+    /// Whether the user has to do something before sync works.
+    var needsAttention: Bool {
+        switch state {
+        case .denied, .failed: true
+        case .connected: needsCalendarChoice
+        case .disconnected, .syncing: false
+        }
+    }
+
     private let calendarService: CalendarProviding
     private let defaults: UserDefaults
     private var activeSync: Task<Void, Error>?

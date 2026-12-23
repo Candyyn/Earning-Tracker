@@ -116,6 +116,9 @@ protocol PaySettingsStoring: AnyObject {
     func save(_ settings: [PaySettings]) throws
     func loadMonthHours() throws -> [WorkMonth: Decimal]
     func saveMonthHours(_ hours: [WorkMonth: Decimal]) throws
+    /// Tax decisions: the share withheld, by the first month it applies.
+    func loadTaxAdjustments() throws -> [WorkMonth: Decimal]
+    func saveTaxAdjustments(_ rates: [WorkMonth: Decimal]) throws
 }
 
 @MainActor
@@ -167,6 +170,26 @@ final class SwiftDataPaySettingsStore: PaySettingsStoring {
         }
         try modelContext.save()
     }
+
+    func loadTaxAdjustments() throws -> [WorkMonth: Decimal] {
+        let records = try modelContext.fetch(FetchDescriptor<TaxAdjustmentRecord>())
+        return Dictionary(records.map { (WorkMonth(key: $0.monthKey), $0.rate) }) { first, _ in first }
+    }
+
+    func saveTaxAdjustments(_ rates: [WorkMonth: Decimal]) throws {
+        var remaining = rates
+        for record in try modelContext.fetch(FetchDescriptor<TaxAdjustmentRecord>()) {
+            if let rate = remaining.removeValue(forKey: WorkMonth(key: record.monthKey)) {
+                record.rate = rate
+            } else {
+                modelContext.delete(record)
+            }
+        }
+        for (month, rate) in remaining {
+            modelContext.insert(TaxAdjustmentRecord(month: month, rate: rate))
+        }
+        try modelContext.save()
+    }
 }
 
 /// Keeps pay periods in memory only; used by tests and previews.
@@ -184,4 +207,8 @@ final class InMemoryPaySettingsStore: PaySettingsStoring {
     private var monthHours: [WorkMonth: Decimal] = [:]
     func loadMonthHours() throws -> [WorkMonth: Decimal] { monthHours }
     func saveMonthHours(_ hours: [WorkMonth: Decimal]) throws { monthHours = hours }
+
+    private var taxAdjustments: [WorkMonth: Decimal] = [:]
+    func loadTaxAdjustments() throws -> [WorkMonth: Decimal] { taxAdjustments }
+    func saveTaxAdjustments(_ rates: [WorkMonth: Decimal]) throws { taxAdjustments = rates }
 }
