@@ -117,22 +117,26 @@ final class SettingsViewModel {
     }
     
     /// The settings that apply at `date`. A monthly salary is spread over that
-    /// month's hours, and hourly pay uses the month's own hours if set.
+    /// month's hours. The tax table's level for hourly pay follows the hours of
+    /// the shifts in the month, so no hours have to be entered.
     func paySettings(for date: Date) -> PaySettings? {
         guard let period = payPeriod(for: date) else { return nil }
         if period.payType == .monthly {
             return salaryPart(of: period, in: WorkMonth(containing: date))?.settings ?? period
         }
-        guard !monthHours.isEmpty else { return period }
-        let month = WorkMonth(containing: date)
-        guard let hours = monthHours[month] else { return period }
+        guard period.taxMode == .table else { return period }
 
         dropOutdatedAdjustments()
+        let month = WorkMonth(containing: date)
         let key = AdjustedKey(periodID: period.id, month: month)
         if let cached = adjustedSettings[key] { return cached }
         var adjusted = period
-        adjusted.expectedMonthlyHours = hours
-        adjusted.recalculateRates()
+        // A month without shifts has no level yet, so it keeps the usual one.
+        let hours = Decimal(scheduledHours(month.interval))
+        if hours > 0 {
+            adjusted.expectedMonthlyHours = hours
+            adjusted.recalculateRates()
+        }
         adjustedSettings[key] = adjusted
         return adjusted
     }
@@ -183,9 +187,7 @@ final class SettingsViewModel {
     /// the period covers.
     func currentRates(for id: UUID, now: Date = .now) -> PaySettings? {
         guard let period = settings.first(where: { $0.id == id }) else { return nil }
-        guard period.payType == .monthly else { return period }
-        let date = min(max(now, period.startRange), period.endRange.addingTimeInterval(-1))
-        return salaryPart(of: period, in: WorkMonth(containing: date))?.settings ?? period
+        return paySettings(for: min(max(now, period.startRange), period.endRange.addingTimeInterval(-1)))
     }
 
     /// The period that applies now, or the latest one when none does.
@@ -199,9 +201,8 @@ final class SettingsViewModel {
 
     /// The hours used for a month without its own value.
     func usualHours(in month: WorkMonth) -> Decimal {
-        guard let period = payPeriod(for: month.start) else { return PaySettings.standardHoursPerMonth }
-        guard period.payType == .monthly else { return period.expectedMonthlyHours }
-        return Decimal(SwedishWorkdays.count(in: month.interval)) * SwedishWorkdays.hoursPerDay * period.employmentRate
+        let employmentRate = payPeriod(for: month.start)?.employmentRate ?? 1
+        return Decimal(SwedishWorkdays.count(in: month.interval)) * SwedishWorkdays.hoursPerDay * employmentRate
     }
 
     /// Sets the hours for one month; nil or zero goes back to the usual hours.
@@ -216,46 +217,86 @@ final class SettingsViewModel {
         changeHandler = handler
     }
 
+    // MARK: - Changing pay
+
+    /// A separate copy of one pay period for an edit page. Changes to it are
+    /// not saved.
+    func makeDraft(of id: UUID) -> SettingsViewModel? {
+        guard let period = settings.first(where: { $0.id == id }) else { return nil }
+        return SettingsViewModel(draft: period, of: self)
+    }
+
+    private init(draft period: PaySettings, of original: SettingsViewModel) {
+        defaults = original.defaults
+        store = InMemoryPaySettingsStore()
+        showEarned = original.showEarned
+        hasCompletedOnboarding = true
+        settings = [period]
+        monthHours = original.monthHours
+        scheduledHours = original.scheduledHours
+        shiftRevision = original.shiftRevision
+    }
+
+    func hasShifts(in id: UUID) -> Bool {
+        guard let period = settings.first(where: { $0.id == id }), period.startRange < period.endRange else { return false }
+        return scheduledHours(DateInterval(start: period.startRange, end: period.endRange)) > 0
+    }
+
+    /// Replaces a period's pay for its whole length.
+    func correctPay(for id: UUID, to edited: PaySettings) {
+        updateSetting(for: id) { $0 = edited.withDates(of: $0) }
+    }
+
+    /// Uses the edited pay from `date` until the period ends. What applied
+    /// before stays as it was.
     @discardableResult
-    func createPayPeriod(referenceDate: Date = .now, calendar: Calendar = SwedishMarket.calendar) -> UUID? {
-        let latestStart = settings.map(\.startRange).max() ?? referenceDate
-        let anchorDate = max(referenceDate, latestStart)
-        guard let nextMonth = calendar.date(byAdding: .month, value: 1, to: anchorDate),
-              let proposedStart = calendar.date(
-                from: calendar.dateComponents([.year, .month], from: nextMonth)
-              ) else {
-            periodErrorMessage = String(localized: "Startdatum för den nya löneperioden kunde inte skapas.")
-            return nil
-        }
-
-        let start = calendar.startOfDay(for: proposedStart)
+    func changePay(for id: UUID, to edited: PaySettings, from date: Date, calendar: Calendar = SwedishMarket.calendar) -> UUID? {
+        let start = calendar.startOfDay(for: date)
         var updated = settings.sorted { $0.startRange < $1.startRange }
-
-        guard !updated.contains(where: { $0.startRange == start }) else {
-            periodErrorMessage = String(localized: "En löneperiod börjar redan på det datumet.")
-            return nil
+        guard let index = updated.firstIndex(where: { $0.id == id }), start < updated[index].endRange else { return nil }
+        guard start > updated[index].startRange else {
+            correctPay(for: id, to: edited)
+            return id
         }
 
-        guard let sourceIndex = updated.firstIndex(where: {
-            $0.startRange < start && start < $0.endRange
-        }) else {
-            periodErrorMessage = String(localized: "Den nya löneperioden måste börja inom en befintlig löneperiod.")
-            return nil
-        }
-
-        let source = updated[sourceIndex]
-        updated[sourceIndex].endRange = start
-
-        // The new period starts as a copy of the one it splits.
-        var newSetting = source
-        newSetting.id = UUID()
-        newSetting.startRange = start
-        newSetting.endRange = source.endRange
-        newSetting.recalculateRates()
-        updated.insert(newSetting, at: sourceIndex + 1)
+        var new = edited.withDates(of: updated[index])
+        new.id = UUID()
+        new.startRange = start
+        new.recalculateRates()
+        updated[index].endRange = start
+        updated.insert(new, at: index + 1)
         settings = updated
-        periodErrorMessage = nil
-        return newSetting.id
+        return new.id
+    }
+
+    func hasPayPeriod(startingOn date: Date, calendar: Calendar = SwedishMarket.calendar) -> Bool {
+        settings.contains { calendar.isDate($0.startRange, inSameDayAs: date) }
+    }
+
+    /// Adds a wage from `date`. Tax and OB carry on from the pay before it.
+    @discardableResult
+    func addWage(_ wage: PaySettings, from date: Date, calendar: Calendar = SwedishMarket.calendar) -> UUID? {
+        let start = calendar.startOfDay(for: date)
+        guard !hasPayPeriod(startingOn: start, calendar: calendar),
+              var previous = settings.filter({ $0.startRange < start }).max(by: { $0.startRange < $1.startRange })
+        else { return nil }
+
+        // The last period can have been given an end; carry on from there.
+        if previous.endRange <= start {
+            previous.endRange = Self.fallbackEnd
+            updateSetting(for: previous.id) { $0.endRange = Self.fallbackEnd }
+        }
+        previous.payType = wage.payType
+        previous.hourlyRate = wage.hourlyRate
+        previous.monthlySalary = wage.monthlySalary
+        previous.vacationBonusRate = wage.vacationBonusRate
+        previous.employmentRate = wage.employmentRate
+        return changePay(for: previous.id, to: previous, from: start, calendar: calendar)
+    }
+
+    var selectableWageStarts: ClosedRange<Date> {
+        let first = settings.map(\.startRange).min() ?? Self.fallbackStart
+        return first.addingTimeInterval(24 * 3600)...Self.fallbackEnd
     }
 
     func deletePayPeriod(id: UUID) {
@@ -296,10 +337,6 @@ final class SettingsViewModel {
 
     func updateMunicipalTaxRate(for id: UUID, to rate: Decimal) {
         updateSetting(for: id) { $0.municipalTaxRate = rate.clamped(to: 0...(.exact("0.5"))) }
-    }
-
-    func updateExpectedMonthlyHours(for id: UUID, to hours: Decimal) {
-        updateSetting(for: id) { $0.expectedMonthlyHours = hours.clamped(to: 0...400) }
     }
 
     func updateEmploymentRate(for id: UUID, to rate: Decimal) {
@@ -367,27 +404,6 @@ final class SettingsViewModel {
         periodErrorMessage = nil
     }
 
-    func updateEndDate(for id: UUID, to date: Date, calendar: Calendar = SwedishMarket.calendar) {
-        var updated = settings.sorted { $0.startRange < $1.startRange }
-        let end = calendar.startOfDay(for: date)
-        guard let index = updated.firstIndex(where: { $0.id == id }),
-              updated[index].startRange < end else {
-            periodErrorMessage = String(localized: "Slutdatum måste vara efter startdatum.")
-            return
-        }
-
-        if updated.indices.contains(index + 1) {
-            guard end < updated[index + 1].endRange else {
-                periodErrorMessage = String(localized: "Slutdatumet överlappar nästa löneperiod.")
-                return
-            }
-            updated[index + 1].startRange = end
-        }
-        updated[index].endRange = end
-        settings = updated
-        periodErrorMessage = nil
-    }
-    
     func save() {
         do {
             try store.save(settings)

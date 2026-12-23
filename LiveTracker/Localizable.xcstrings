@@ -107,16 +107,6 @@
         }
       }
     },
-    "Angränsande perioder justeras automatiskt för att undvika glapp och överlapp.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Neighbouring periods adjust automatically to avoid gaps and overlaps."
-          }
-        }
-      }
-    },
     "Anslut kalender": {
       "localizations": {
         "en": {
@@ -427,16 +417,6 @@
         }
       }
     },
-    "Den nya löneperioden måste börja inom en befintlig löneperiod.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The new pay period must start within an existing pay period."
-          }
-        }
-      }
-    },
     "Den valda kalendern kunde inte hittas. Välj kalender igen under Inställningar > Kalender. Ingen synkning utfördes.": {
       "localizations": {
         "en": {
@@ -473,16 +453,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your gross pay per month, before tax and without unsocial-hours pay, as shown on your payslip. If you work full time, you don't need to change the employment rate."
-          }
-        }
-      }
-    },
-    "Din vanliga arbetstid. Den avgör vilken nivå i skattetabellen som gäller.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your usual working hours. They set which level of the tax table applies."
           }
         }
       }
@@ -697,6 +667,26 @@
         }
       }
     },
+    "Från början": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From the start"
+          }
+        }
+      }
+    },
+    "Från ett datum…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From a date…"
+          }
+        }
+      }
+    },
     "Föregående månad": {
       "localizations": {
         "en": {
@@ -707,12 +697,12 @@
         }
       }
     },
-    "Giltighetsperiod": {
+    "Gäller från": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Valid period"
+            "value": "Applies from"
           }
         }
       }
@@ -1107,12 +1097,12 @@
         }
       }
     },
-    "Kommunalskatten står på ditt skattebesked eller lönebesked (kommun och region tillsammans). Timmar per månad avgör vilken nivå i skattetabellen som gäller.": {
+    "Kommunalskatten står på ditt skattebesked eller lönebesked (kommun och region tillsammans). Nivån i skattetabellen följer passen du har lagt in i månaden.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your municipal tax is on your tax decision or payslip (municipality and region together). Hours per month set which level of the tax table applies."
+            "value": "Your municipal tax is on your tax decision or payslip (municipality and region together). The tax table level follows the shifts you have added for the month."
           }
         }
       }
@@ -1197,12 +1187,12 @@
         }
       }
     },
-    "Lägg till löneperiod": {
+    "Lägg till ny lön": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add pay period"
+            "value": "Add new wage"
           }
         }
       }
@@ -1477,12 +1467,32 @@
         }
       }
     },
+    "Ny lön": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New wage"
+          }
+        }
+      }
+    },
     "Nytt pass": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "New shift"
+          }
+        }
+      }
+    },
+    "När gäller ändringen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When does the change apply?"
           }
         }
       }
@@ -1583,6 +1593,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Shifts"
+          }
+        }
+      }
+    },
+    "Pass från och med datumet räknas om, till och med %@. Tidigare pass ändras inte.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shifts from this date until %@ are recalculated. Earlier shifts don't change."
+          }
+        }
+      }
+    },
+    "Pass från och med datumet räknas om. Tidigare pass ändras inte.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shifts from this date are recalculated. Earlier shifts don't change."
           }
         }
       }
@@ -1817,6 +1847,16 @@
         }
       }
     },
+    "Rätta befintlig": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Correct existing"
+          }
+        }
+      }
+    },
     "Schema": {
       "localizations": {
         "en": {
@@ -1863,6 +1903,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tax"
+          }
+        }
+      }
+    },
+    "Skatt och OB-tillägg följer med från lönen innan och kan ändras efteråt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tax and unsocial-hours pay carry over from the previous wage and can be changed afterwards."
           }
         }
       }
@@ -1943,22 +1993,12 @@
         }
       }
     },
-    "Slutdatum måste vara efter startdatum.": {
+    "Slutet följer automatiskt av när nästa lön börjar.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The end date must be after the start date."
-          }
-        }
-      }
-    },
-    "Slutdatumet överlappar nästa löneperiod.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The end date overlaps the next pay period."
+            "value": "The end follows automatically from when the next wage starts."
           }
         }
       }
@@ -2009,16 +2049,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "The standard formula follows the municipal and regional agreements. If you have another agreement, such as Handels or Unionen, choose Custom amounts and enter kronor per hour from your agreement or payslip. Set when the supplements apply under Unsocial hours."
-          }
-        }
-      }
-    },
-    "Startdatum för den nya löneperioden kunde inte skapas.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The start date for the new pay period could not be created."
           }
         }
       }
@@ -2435,6 +2465,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose"
+          }
+        }
+      }
+    },
+    "Välj ett datum om något har ändrats, till exempel en ny lön. Rätta om uppgiften var fel från början. Då räknas alla pass i löneperioden om.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a date if something has changed, such as a new wage. Correct it if it was wrong from the start. All shifts in the pay period are then recalculated."
           }
         }
       }

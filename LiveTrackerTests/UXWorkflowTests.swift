@@ -431,3 +431,13 @@ struct UXWorkflowTests {
 private enum CalendarTestError: Error {
     case saveFailed
 }
+
+extension SettingsViewModel {
+    /// Splits the pay at the start of the month after `referenceDate`, or
+    /// after the latest period, keeping the same wage.
+    func createPayPeriod(referenceDate: Date = .now, calendar: Calendar = SwedishMarket.calendar) -> UUID? {
+        guard let latest = settings.max(by: { $0.startRange < $1.startRange }),
+              let month = calendar.dateInterval(of: .month, for: max(referenceDate, latest.startRange)) else { return nil }
+        return addWage(latest, from: month.end, calendar: calendar)
+    }
+}

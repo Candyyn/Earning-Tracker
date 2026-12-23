@@ -125,6 +125,87 @@ struct TrackingAndSyncTests {
         #expect(isClose(try expected(deps, june), (16_500 + 18_000) * .exact("0.7")))
     }
 
+    @Test func aRaiseFromADateLeavesEarlierShiftsAlone() throws {
+        let deps = try makeDependencies(now: try date(2026, 7, 10, 12))
+        let settings = deps.viewModel.settingsVM
+        let id = try #require(settings.settings.first?.id)
+        #expect(!settings.hasShifts(in: id))
+        let before = Shift(start: try date(2026, 6, 30, 8), end: try date(2026, 6, 30, 16))
+        let after = Shift(start: try date(2026, 7, 1, 8), end: try date(2026, 7, 1, 16))
+        try deps.viewModel.shiftRepository.insert(before)
+        try deps.viewModel.shiftRepository.insert(after)
+        #expect(settings.hasShifts(in: id))
+        let oldPay = deps.viewModel.earningsForFullShift(before)
+
+        // Editing the draft alone changes nothing.
+        let draft = try #require(settings.makeDraft(of: id))
+        draft.updateHourlyRate(for: id, to: 200)
+        #expect(settings.settings.first?.hourlyRate == 180)
+        let edited = try #require(draft.settings.first)
+        #expect(!edited.hasSamePay(as: try #require(settings.settings.first)))
+
+        let newID = try #require(settings.changePay(for: id, to: edited, from: try date(2026, 7, 1, 12)))
+        #expect(settings.settings.count == 2)
+        #expect(settings.paySettings(for: after.start)?.id == newID)
+        #expect(settings.settings[0].endRange == settings.settings[1].startRange)
+        #expect(deps.viewModel.earningsForFullShift(before) == oldPay)
+        #expect(deps.viewModel.earningsForFullShift(after) > oldPay)
+
+        // A correction changes the whole period, and only that one.
+        let fix = try #require(settings.makeDraft(of: id))
+        fix.updateHourlyRate(for: id, to: 190)
+        settings.correctPay(for: id, to: try #require(fix.settings.first))
+        #expect(settings.settings.count == 2)
+        #expect(deps.viewModel.earningsForFullShift(before) > oldPay)
+        #expect(settings.settings.map(\.hourlyRate) == [190, 200])
+    }
+
+    @Test func hourlyTaxLevelFollowsTheMonthsShifts() throws {
+        let deps = try makeDependencies(now: try date(2026, 7, 10, 12))
+        let settings = deps.viewModel.settingsVM
+        let id = try #require(settings.settings.first?.id)
+        settings.updateTaxMode(for: id, to: .table)
+        // Hours entered by hand no longer count for hourly pay.
+        settings.updateHours(in: WorkMonth(year: 2026, month: 7), to: 300)
+        let day = try date(2026, 7, 1, 8)
+        let august = try date(2026, 8, 3, 8)
+        let usual = try #require(settings.paySettings(for: day)).withholdingRate
+        #expect(usual == settings.settings.first?.withholdingRate)
+
+        for number in 1...10 {
+            try deps.viewModel.shiftRepository.insert(Shift(start: try date(2026, 7, number, 8), end: try date(2026, 7, number, 16)))
+        }
+        let partTime = try #require(settings.paySettings(for: day))
+        #expect(partTime.expectedMonthlyHours == 80)
+        #expect(partTime.withholdingRate < usual)
+
+        for number in 11...30 {
+            try deps.viewModel.shiftRepository.insert(Shift(start: try date(2026, 7, number, 8), end: try date(2026, 7, number, 16)))
+        }
+        #expect(try #require(settings.paySettings(for: day)).withholdingRate > usual)
+        #expect(try #require(settings.paySettings(for: august)).withholdingRate == usual)
+    }
+
+    @Test func aBackdatedWageKeepsTaxAndLaterPeriods() throws {
+        let deps = try makeDependencies(now: try date(2026, 7, 10, 12))
+        let settings = deps.viewModel.settingsVM
+        let id = try #require(settings.settings.first?.id)
+        settings.updateTaxMode(for: id, to: .flat)
+        var wage = try #require(settings.settings.first)
+        wage.hourlyRate = 220
+        #expect(settings.addWage(wage, from: try date(2026, 9, 1, 0)) != nil)
+        wage.hourlyRate = 200
+        wage.taxMode = .table
+        #expect(settings.addWage(wage, from: try date(2026, 4, 1, 0)) != nil)
+
+        #expect(settings.settings.map(\.hourlyRate) == [180, 200, 220])
+        #expect(settings.settings.allSatisfy { $0.taxMode == .flat })
+        #expect(settings.settings[1].endRange == settings.settings[2].startRange)
+        // The same day twice would leave an empty period.
+        #expect(settings.addWage(wage, from: try date(2026, 4, 1, 9)) == nil)
+        #expect(settings.settings.count == 3)
+    }
+
     @Test func salaryCountsInMonthsOffForTheTaxForecast() throws {
         let now = try date(2026, 7, 10, 12)
         let deps = try makeSalaryDependencies(now: now)

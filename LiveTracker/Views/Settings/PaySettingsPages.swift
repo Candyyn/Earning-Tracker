@@ -17,8 +17,10 @@ struct PaySettingsRows: View {
             row("OB-tillägg", systemImage: "moon.stars", value: ob(setting), identifier: "settings.ob") {
                 OBSettingsView(viewModel: viewModel, payPeriodID: payPeriodID)
             }
-            if usesMonthlyHours(setting) {
-                row("Timmar per månad", systemImage: "clock", value: hours(setting), identifier: "settings.hours") {
+            // Hourly pay takes its hours from the shifts. A monthly salary only
+            // needs them where single months have been set by hand.
+            if setting.payType == .monthly, !viewModel.monthHours.isEmpty {
+                row("Timmar per månad", systemImage: "clock", value: "", identifier: "settings.hours") {
                     MonthHoursView(viewModel: viewModel, payPeriodID: payPeriodID)
                 }
             }
@@ -58,18 +60,6 @@ struct PaySettingsRows: View {
     private func ob(_ setting: PaySettings) -> String {
         setting.obProfile == .custom ? String(localized: "Egna belopp") : String(localized: "Standard")
     }
-
-    private func hours(_ setting: PaySettings) -> String {
-        setting.payType == .monthly
-            ? ""
-            : setting.expectedMonthlyHours.formatted(.number.precision(.fractionLength(0...1)).locale(SwedishMarket.locale))
-    }
-
-    /// Hourly pay needs the hours for the tax table. A monthly salary only
-    /// uses hours that were entered for single months.
-    private func usesMonthlyHours(_ setting: PaySettings) -> Bool {
-        setting.payType == .monthly ? !viewModel.monthHours.isEmpty : setting.taxMode == .table
-    }
 }
 
 extension PaySettings {
@@ -82,6 +72,17 @@ extension PaySettings {
 }
 
 struct WageSettingsView: View {
+    let viewModel: SettingsViewModel
+    let payPeriodID: UUID
+
+    var body: some View {
+        PayEditPage(viewModel: viewModel, payPeriodID: payPeriodID, title: "Lön") { draft in
+            WageSettingsSection(viewModel: draft, payPeriodID: payPeriodID)
+        }
+    }
+}
+
+struct WageSettingsSection: View {
     @Bindable var viewModel: SettingsViewModel
     let payPeriodID: UUID
 
@@ -90,46 +91,37 @@ struct WageSettingsView: View {
     }
 
     var body: some View {
-        Form {
-            if let setting {
-                Section {
-                    PayTypePicker(selection: Binding(
-                        get: { setting.payType },
-                        set: { viewModel.updatePayType(for: payPeriodID, to: $0) }
-                    ))
+        if let setting {
+            Section {
+                PayTypePicker(selection: Binding(
+                    get: { setting.payType },
+                    set: { viewModel.updatePayType(for: payPeriodID, to: $0) }
+                ))
 
-                    if setting.payType == .monthly {
-                        LabeledContent("Månadslön") {
-                            TextField("Månadslön", value: monthlySalaryBinding, format: .kronorInput)
-                                .multilineTextAlignment(.trailing)
-                                .keyboardType(.decimalPad)
-                                .privacySensitive()
-                                .accessibilityIdentifier("payPeriod.monthlySalary")
-                        }
-                        EmploymentRateField(viewModel: viewModel, payPeriodID: payPeriodID, showsIcon: false)
-                    } else {
-                        LabeledContent("Timlön") {
-                            TextField("Timlön", value: hourlyRateBinding, format: .kronorInput)
-                                .multilineTextAlignment(.trailing)
-                                .keyboardType(.decimalPad)
-                                .privacySensitive()
-                        }
-                        LabeledContent("Semesterersättning") {
-                            PercentageField(title: "Semesterersättning", value: vacationBinding)
-                        }
+                if setting.payType == .monthly {
+                    LabeledContent("Månadslön") {
+                        DecimalField(String(localized: "Månadslön"), value: monthlySalaryBinding, format: DecimalField.kronor)
+                            .privacySensitive()
+                            .accessibilityIdentifier("payPeriod.monthlySalary")
                     }
-                } footer: {
-                    if setting.payType == .monthly {
-                        Text("Varje månad ger hela månadslönen plus OB. Den räknas upp i takt med passen du har lagt in. Sysselsättningsgraden används när månadens schema inte är komplett.")
-                    } else {
-                        Text("Bruttolön per timme, före skatt, utan OB. Semesterersättningen är minst 12 % enligt lag; många avtal har 12,5 % eller mer.")
+                    EmploymentRateField(viewModel: viewModel, payPeriodID: payPeriodID, showsIcon: false)
+                } else {
+                    LabeledContent("Timlön") {
+                        DecimalField(String(localized: "Timlön"), value: hourlyRateBinding, format: DecimalField.kronor)
+                            .privacySensitive()
                     }
+                    LabeledContent("Semesterersättning") {
+                        PercentageField(title: "Semesterersättning", value: vacationBinding)
+                    }
+                }
+            } footer: {
+                if setting.payType == .monthly {
+                    Text("Varje månad ger hela månadslönen plus OB. Den räknas upp i takt med passen du har lagt in. Sysselsättningsgraden används när månadens schema inte är komplett.")
+                } else {
+                    Text("Bruttolön per timme, före skatt, utan OB. Semesterersättningen är minst 12 % enligt lag; många avtal har 12,5 % eller mer.")
                 }
             }
         }
-        .navigationTitle("Lön")
-        .navigationBarTitleDisplayMode(.inline)
-        .scrollDismissesKeyboard(.interactively)
     }
 
     private var hourlyRateBinding: Binding<Decimal> {
@@ -155,36 +147,29 @@ struct WageSettingsView: View {
 }
 
 struct TaxSettingsView: View {
-    @Bindable var viewModel: SettingsViewModel
+    let viewModel: SettingsViewModel
     let payPeriodID: UUID
 
     var body: some View {
-        Form {
-            TaxSettingsSection(viewModel: viewModel, payPeriodID: payPeriodID, showsMonthlyHours: false)
+        PayEditPage(viewModel: viewModel, payPeriodID: payPeriodID, title: "Skatt") { draft in
+            TaxSettingsSection(viewModel: draft, payPeriodID: payPeriodID)
         }
-        .navigationTitle("Skatt")
-        .navigationBarTitleDisplayMode(.inline)
-        .scrollDismissesKeyboard(.interactively)
     }
 }
 
 /// OB amounts, when they apply, and what an hour gives after tax.
 struct OBSettingsView: View {
-    @Bindable var viewModel: SettingsViewModel
+    let viewModel: SettingsViewModel
     let payPeriodID: UUID
 
     var body: some View {
-        Form {
-            OBSettingsSection(viewModel: viewModel, payPeriodID: payPeriodID)
-            OBWindowsSection(viewModel: viewModel, payPeriodID: payPeriodID)
-            if let rates = viewModel.currentRates(for: payPeriodID) {
+        PayEditPage(viewModel: viewModel, payPeriodID: payPeriodID, title: "OB-tillägg") { draft in
+            OBSettingsSection(viewModel: draft, payPeriodID: payPeriodID)
+            OBWindowsSection(viewModel: draft, payPeriodID: payPeriodID)
+            if let rates = draft.currentRates(for: payPeriodID) {
                 CalculatedRatesSection(rates: rates)
             }
         }
-        .accessibilityIdentifier("ob.list")
-        .navigationTitle("OB-tillägg")
-        .navigationBarTitleDisplayMode(.inline)
-        .scrollDismissesKeyboard(.interactively)
     }
 }
 
@@ -192,6 +177,7 @@ struct OBSettingsView: View {
 struct PayHistoryView: View {
     @Bindable var viewModel: SettingsViewModel
     @State private var pendingDeletion: PaySettings?
+    @State private var isAddingWage = false
 
     var body: some View {
         List {
@@ -219,13 +205,16 @@ struct PayHistoryView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
-                    viewModel.createPayPeriod()
+                    isAddingWage = true
                 } label: {
                     Image(systemName: "plus")
                 }
-                .accessibilityLabel("Lägg till löneperiod")
+                .accessibilityLabel("Lägg till ny lön")
                 .accessibilityIdentifier("settings.addPayPeriod")
             }
+        }
+        .sheet(isPresented: $isAddingWage) {
+            NewWageSheet(viewModel: viewModel)
         }
         .confirmationDialog(
             "Ta bort löneperiod?",

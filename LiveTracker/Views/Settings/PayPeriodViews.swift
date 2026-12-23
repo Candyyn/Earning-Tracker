@@ -36,17 +36,19 @@ struct PayPeriodDetailView: View {
 
     var body: some View {
         Form {
-            if setting != nil {
+            if let setting {
                 Section {
                     PaySettingsRows(viewModel: viewModel, payPeriodID: payPeriodID)
                 }
                 Section {
-                    DatePicker("Börjar", selection: startDateBinding, displayedComponents: .date)
-                    DatePicker("Slutar", selection: endDateBinding, displayedComponents: .date)
-                } header: {
-                    Text("Giltighetsperiod")
+                    if setting.hasOpenStart {
+                        LabeledContent("Börjar", value: String(localized: "Från början"))
+                    } else {
+                        DatePicker("Börjar", selection: startDateBinding, in: startDates(for: setting), displayedComponents: .date)
+                    }
+                    LabeledContent("Slutar", value: setting.hasOpenEnd ? String(localized: "Tills vidare") : setting.formattedLastDay)
                 } footer: {
-                    Text("Angränsande perioder justeras automatiskt för att undvika glapp och överlapp.")
+                    Text("Slutet följer automatiskt av när nästa lön börjar.")
                 }
             } else {
                 ContentUnavailableView("Löneperioden är inte tillgänglig", systemImage: "banknote")
@@ -63,17 +65,11 @@ struct PayPeriodDetailView: View {
         )
     }
 
-    private var endDateBinding: Binding<Date> {
-        Binding(
-            get: {
-                guard let endRange = setting?.endRange else { return .now }
-                return SwedishMarket.calendar.date(byAdding: .day, value: -1, to: endRange) ?? endRange
-            },
-            set: { inclusiveEnd in
-                let exclusiveEnd = SwedishMarket.calendar.date(byAdding: .day, value: 1, to: inclusiveEnd) ?? inclusiveEnd
-                viewModel.updateEndDate(for: payPeriodID, to: exclusiveEnd)
-            }
-        )
+    /// After the period before it starts, and before this one ends.
+    private func startDates(for setting: PaySettings) -> ClosedRange<Date> {
+        let previous = viewModel.settings.map(\.startRange).filter { $0 < setting.startRange }.max()
+        let earliest = previous.flatMap { SwedishMarket.calendar.date(byAdding: .day, value: 1, to: $0) } ?? setting.startRange
+        return min(earliest, setting.startRange)...setting.selectableStarts.upperBound
     }
 }
 
@@ -132,15 +128,10 @@ private struct CalculatedRateRow: View {
 
 private enum PayPeriodFormatting {
     static func range(_ setting: PaySettings) -> String {
-        let inclusiveEnd = SwedishMarket.calendar.date(byAdding: .day, value: -1, to: setting.endRange) ?? setting.endRange
         let format = SwedishMarket.dateFormat(locale: SwedishMarket.locale).day().month(.abbreviated).year()
         let start = setting.startRange.formatted(format)
-        let end = inclusiveEnd.formatted(format)
-        // The first and last periods are stored with far-off dates.
-        let calendar = SwedishMarket.calendar
-        let isOpenStart = calendar.component(.year, from: setting.startRange) <= 1990
-        let isOpenEnd = calendar.component(.year, from: setting.endRange) >= 2100
-        return switch (isOpenStart, isOpenEnd) {
+        let end = setting.formattedLastDay
+        return switch (setting.hasOpenStart, setting.hasOpenEnd) {
         case (true, true): String(localized: "Tills vidare")
         case (true, false): String(localized: "Till och med \(end)")
         case (false, true): String(localized: "Från \(start)")
@@ -149,20 +140,33 @@ private enum PayPeriodFormatting {
     }
 }
 
+extension PaySettings {
+    private var lastDay: Date {
+        SwedishMarket.calendar.date(byAdding: .day, value: -1, to: endRange) ?? startRange
+    }
+
+    var formattedLastDay: String {
+        lastDay.formatted(SwedishMarket.dateFormat(locale: SwedishMarket.locale).day().month(.abbreviated).year())
+    }
+
+    /// Days on which a change inside this period can start.
+    var selectableStarts: ClosedRange<Date> {
+        startRange...max(startRange, lastDay)
+    }
+}
+
 struct PercentageField: View {
-    let title: LocalizedStringKey
+    let title: LocalizedStringResource
     @Binding var value: Decimal
 
-    init(title: LocalizedStringKey, value: Binding<Decimal>) {
+    init(title: LocalizedStringResource, value: Binding<Decimal>) {
         self.title = title
         _value = value
     }
 
     var body: some View {
         HStack(spacing: 4) {
-            TextField(title, value: $value, format: .number.precision(.fractionLength(0...2)))
-                .multilineTextAlignment(.trailing)
-                .keyboardType(.decimalPad)
+            DecimalField(String(localized: title), value: $value, format: DecimalField.number())
             Text("%")
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
@@ -177,8 +181,6 @@ struct PercentageField: View {
 struct TaxSettingsSection: View {
     @Bindable var viewModel: SettingsViewModel
     let payPeriodID: UUID
-    /// Off in Settings, where the hours have a page of their own.
-    var showsMonthlyHours = true
 
     private var setting: PaySettings? {
         viewModel.settings.first(where: { $0.id == payPeriodID })
@@ -205,13 +207,9 @@ struct TaxSettingsSection: View {
                 } label: {
                     Label("Kommunalskatt", systemImage: "mappin.and.ellipse")
                 }
-                // A monthly salary sets the tax level by itself.
-                if showsMonthlyHours, setting?.payType != .monthly {
-                    MonthlyHoursField(viewModel: viewModel, payPeriodID: payPeriodID)
-                }
-                if let setting {
+                if let rates = viewModel.currentRates(for: payPeriodID) {
                     LabeledContent("Dras i skatt") {
-                        Text(setting.withholdingRate.formatted(.percent.precision(.fractionLength(1)).locale(SwedishMarket.locale)))
+                        Text(rates.withholdingRate.formatted(.percent.precision(.fractionLength(1)).locale(SwedishMarket.locale)))
                             .monospacedDigit()
                     }
                 }
@@ -225,7 +223,7 @@ struct TaxSettingsSection: View {
             } else {
                 setting?.payType == .monthly
                     ? Text("Kommunalskatten står på ditt skattebesked eller lönebesked (kommun och region tillsammans).")
-                    : Text("Kommunalskatten står på ditt skattebesked eller lönebesked (kommun och region tillsammans). Timmar per månad avgör vilken nivå i skattetabellen som gäller.")
+                    : Text("Kommunalskatten står på ditt skattebesked eller lönebesked (kommun och region tillsammans). Nivån i skattetabellen följer passen du har lagt in i månaden.")
             }
         }
     }
@@ -268,33 +266,6 @@ struct PayTypePicker: View {
     }
 }
 
-struct MonthlyHoursField: View {
-    @Bindable var viewModel: SettingsViewModel
-    let payPeriodID: UUID
-
-    private var setting: PaySettings? {
-        viewModel.settings.first(where: { $0.id == payPeriodID })
-    }
-
-    var body: some View {
-        LabeledContent {
-            TextField("Timmar per månad", value: hoursBinding, format: .number.precision(.fractionLength(0...1)))
-                .multilineTextAlignment(.trailing)
-                .keyboardType(.decimalPad)
-                .frame(maxWidth: 84)
-        } label: {
-            Label("Timmar per månad", systemImage: "clock")
-        }
-    }
-
-    private var hoursBinding: Binding<Decimal> {
-        Binding(
-            get: { setting?.expectedMonthlyHours ?? PaySettings.standardHoursPerMonth },
-            set: { viewModel.updateExpectedMonthlyHours(for: payPeriodID, to: $0) }
-        )
-    }
-}
-
 struct EmploymentRateField: View {
     @Bindable var viewModel: SettingsViewModel
     let payPeriodID: UUID
@@ -324,14 +295,6 @@ struct MonthHoursView: View {
 
     var body: some View {
         Form {
-            // A monthly salary works out its own usual hours.
-            if viewModel.settings.first(where: { $0.id == payPeriodID })?.payType == .hourly {
-                Section {
-                    MonthlyHoursField(viewModel: viewModel, payPeriodID: payPeriodID)
-                } footer: {
-                    Text("Din vanliga arbetstid. Den avgör vilken nivå i skattetabellen som gäller.")
-                }
-            }
             Section {
                 Stepper(value: $year, in: 2000...2099) {
                     Text(verbatim: String(year))
@@ -344,14 +307,12 @@ struct MonthHoursView: View {
                     let month = WorkMonth(year: year, month: number)
                     let name = month.start.formatted(SwedishMarket.dateFormat().month(.wide)).localizedCapitalized
                     LabeledContent(name) {
-                        TextField(
+                        DecimalField(
                             name,
                             value: hoursBinding(month),
-                            format: .number.precision(.fractionLength(0...2)),
-                            prompt: Text(viewModel.usualHours(in: month).formatted(.number.precision(.fractionLength(0...2))))
+                            prompt: DecimalField.number()(viewModel.usualHours(in: month)),
+                            format: DecimalField.number()
                         )
-                        .multilineTextAlignment(.trailing)
-                        .keyboardType(.decimalPad)
                         .accessibilityIdentifier("monthHours.\(number)")
                     }
                     // A new field per year, so text never carries over.
@@ -400,9 +361,7 @@ struct OBSettingsSection: View {
                 ForEach(Self.editableTypes, id: \.self) { type in
                     LabeledContent {
                         if setting.obProfile == .custom {
-                            TextField(type.displayName, value: amountBinding(for: type), format: .number.precision(.fractionLength(0...2)))
-                                .multilineTextAlignment(.trailing)
-                                .keyboardType(.decimalPad)
+                            DecimalField(type.displayName, value: amountBinding(for: type), format: DecimalField.number())
                                 .frame(maxWidth: 120)
                         } else {
                             Text(SwedishMarket.currencyWithOre(setting.activeOB[type]))

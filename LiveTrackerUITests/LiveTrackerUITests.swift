@@ -19,7 +19,9 @@ final class LiveTrackerUITests: XCTestCase {
         let payPeriodRows = app.descendants(matching: .any).matching(identifier: "settings.payPeriodRow")
         XCTAssertEqual(payPeriodRows.count, 1)
 
-        app.buttons["settings.addPayPeriod"].tap()
+        tap(app.buttons["settings.addPayPeriod"], toShow: app.navigationBars["Ny lön"])
+        attachScreenshot(of: app, named: "New wage")
+        app.buttons["newWage.save"].tap()
         XCTAssertTrue(waitForCount(payPeriodRows, 2))
         attachScreenshot(of: app, named: "Pay history")
 
@@ -182,21 +184,52 @@ final class LiveTrackerUITests: XCTestCase {
     }
 
     @MainActor
-    func testHoursCanBeSetForOneMonth() throws {
+    func testHourlyPayDoesNotAskForHours() throws {
         let app = launchApp(seedData: true)
 
-        openSetting("hours", titled: "Timmar per månad", in: app)
-        let link = app.buttons["settings.hours"]
-        let february = app.textFields["monthHours.2"]
-        XCTAssertTrue(february.waitForExistence(timeout: 5))
-        tap(february, toShow: app.keyboards.firstMatch)
-        february.typeText("152")
-        // Leaving the field applies the value.
-        app.textFields["monthHours.1"].tap()
-        attachScreenshot(of: app, named: "Month hours")
-        tap(app.navigationBars["Timmar per månad"].buttons.firstMatch, toShow: link)
-        tap(link, toShow: february)
-        XCTAssertEqual(february.value as? String, "152")
+        openSetting("tax", titled: "Skatt", in: app)
+        XCTAssertTrue(app.textFields["Kommunalskatt"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.textFields["Timmar per månad"].exists)
+        attachScreenshot(of: app, named: "Tax page")
+        tap(app.buttons["payEdit.cancel"], toShow: app.buttons["settings.tax"])
+        XCTAssertFalse(app.buttons["settings.hours"].exists)
+        attachScreenshot(of: app, named: "Settings hourly")
+    }
+
+    @MainActor
+    func testARaiseAsksFromWhenAndKeepsTheOldWage() throws {
+        let app = launchApp(seedData: true)
+
+        openSetting("wage", titled: "Lön", in: app)
+        let field = app.textFields["Timlön"]
+        tap(field, toShow: app.keyboards.firstMatch)
+        // Typing replaces the old wage, and stays as typed.
+        for key in ["1", "9", "2", ",", "5"] { field.typeText(key) }
+        XCTAssertEqual(field.value as? String, "192,5")
+
+        // Saving straight from the keyboard must include what was typed.
+        tap(app.buttons["payEdit.save"], toShow: app.buttons["Från ett datum…"])
+        attachScreenshot(of: app, named: "When")
+        tap(app.buttons["Från ett datum…"], toShow: app.navigationBars["Gäller från"])
+        attachScreenshot(of: app, named: "Change date")
+        tap(app.buttons["changeDate.save"], toShow: app.buttons["settings.wage"])
+        XCTAssertTrue(app.buttons["settings.wage"].label.contains("192,50"), app.buttons["settings.wage"].label)
+
+        tap(app.buttons["settings.payHistory"], toShow: app.navigationBars["Lönehistorik"])
+        let rows = app.descendants(matching: .any).matching(identifier: "settings.payPeriodRow")
+        XCTAssertTrue(waitForCount(rows, 2))
+        attachScreenshot(of: app, named: "History after raise")
+    }
+
+    @MainActor
+    func testLeavingAnEditedWageAsksFirst() throws {
+        let app = launchApp(seedData: true)
+
+        openSetting("wage", titled: "Lön", in: app)
+        tap(app.buttons["Månadslön"], toShow: app.textFields["payPeriod.monthlySalary"])
+        tap(app.buttons["payEdit.cancel"], toShow: app.buttons["Kassera ändringar"])
+        tap(app.buttons["Kassera ändringar"], toShow: app.buttons["settings.wage"])
+        XCTAssertTrue(app.buttons["settings.wage"].label.contains("185"), app.buttons["settings.wage"].label)
     }
 
     @MainActor
@@ -217,7 +250,8 @@ final class LiveTrackerUITests: XCTestCase {
         tap(app.buttons["Månadslön"], toShow: app.textFields["payPeriod.monthlySalary"])
         XCTAssertTrue(app.textFields["Sysselsättningsgrad"].exists)
         attachScreenshot(of: app, named: "Monthly pay")
-        tap(app.navigationBars["Lön"].buttons.firstMatch, toShow: app.buttons["settings.wage"])
+        tap(app.buttons["payEdit.save"], toShow: app.buttons["Rätta befintlig"])
+        tap(app.buttons["Rätta befintlig"], toShow: app.buttons["settings.wage"])
         XCTAssertFalse(app.buttons["settings.hours"].exists)
     }
 

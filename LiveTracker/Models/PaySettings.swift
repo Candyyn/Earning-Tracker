@@ -145,6 +145,28 @@ struct PaySettings: Identifiable, Codable, Equatable {
         }
     }
 
+    /// These settings with the identity and dates of another period.
+    func withDates(of other: PaySettings) -> PaySettings {
+        var result = self
+        result.id = other.id
+        result.startRange = other.startRange
+        result.endRange = other.endRange
+        return result
+    }
+
+    /// Compares what the user can set, not the rates worked out from it.
+    func hasSamePay(as other: PaySettings) -> Bool {
+        var lhs = withDates(of: other)
+        var rhs = other
+        lhs.recalculateRates()
+        rhs.recalculateRates()
+        return lhs == rhs
+    }
+
+    /// The first and last periods are stored with far-off dates.
+    var hasOpenStart: Bool { SwedishMarket.calendar.component(.year, from: startRange) <= 1990 }
+    var hasOpenEnd: Bool { SwedishMarket.calendar.component(.year, from: endRange) >= 2100 }
+
     /// Whether the user has entered a wage or salary.
     var hasPay: Bool {
         (payType == .monthly ? monthlySalary : hourlyRate) > 0
