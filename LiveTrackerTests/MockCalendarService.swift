@@ -6,6 +6,8 @@ final class MockCalendarService: CalendarProviding {
     var authorizationStatus: CalendarAccessStatus
     var requestError: Error?
     var saveError: Error?
+    /// Saves that succeed before `saveError` is thrown.
+    var savesBeforeError = 0
     var fetchedShifts: [CalendarShift] = []
     private(set) var saveCallCount = 0
     private(set) var deleteCallCount = 0
@@ -46,7 +48,7 @@ final class MockCalendarService: CalendarProviding {
     func save(_ shift: Shift) throws -> CalendarEventLink {
         saveCallCount += 1
         operationLog.append("save")
-        if let saveError { throw saveError }
+        if let saveError, saveCallCount > savesBeforeError { throw saveError }
         return CalendarEventLink(
             eventIdentifiers: "mock-event-\(shift.id.uuidString)",
             syncIdentifier: "livetracker:\(shift.id.uuidString.lowercased())",

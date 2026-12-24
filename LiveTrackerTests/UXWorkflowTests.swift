@@ -168,6 +168,136 @@ struct UXWorkflowTests {
         #expect(editor.isValid && !editor.isDirty)
     }
 
+    /// Wednesday 17 June 2026, with a night shift 22-07 and a break at 02.
+    private func makeNightEditor() throws -> (
+        editor: ShiftEditorViewModel, viewModel: EarningsViewModel, calendarService: MockCalendarService, container: ModelContainer
+    ) {
+        let now = try #require(june(17, 9))
+        let dependencies = try makeDependencies(now: now)
+        let editor = ShiftEditorViewModel(earningsViewModel: dependencies.viewModel, calendar: calendar, now: { now })
+        editor.presentNewShift()
+        editor.applyPreset(startHour: 22, endHour: 7, breakStartHour: nil, breakEndHour: nil)
+        editor.includeBreak = true
+        editor.setBreakStart(timeOf: try #require(june(17, 2)))
+        editor.setBreakEnd(timeOf: try #require(june(17, 3)))
+        return (editor, dependencies.viewModel, dependencies.calendarService, dependencies.container)
+    }
+
+    private func june(_ day: Int, _ hour: Int = 0) -> Date? {
+        calendar.date(from: DateComponents(year: 2026, month: 6, day: day, hour: hour))
+    }
+
+    private func days(_ numbers: Int...) -> Set<Date> {
+        Set(numbers.compactMap { june($0) })
+    }
+
+    @Test func aNewShiftIsSavedOnEveryChosenDay() async throws {
+        let (editor, viewModel, _, container) = try makeNightEditor()
+        // Also a day before the one the form started on.
+        editor.selectDays(days(16, 17, 24))
+        #expect(editor.start == june(16, 22))
+        #expect(editor.newShiftCount == 3)
+        #expect(editor.isValid && editor.isDirty)
+
+        await editor.save()
+
+        let shifts = try viewModel.shiftRepository.shifts(from: june(1)!, to: june(30)!)
+        #expect(shifts.map(\.start) == [june(16, 22), june(17, 22), june(24, 22)])
+        #expect(shifts.map(\.end) == [june(17, 7), june(18, 7), june(25, 7)])
+        #expect(shifts.map(\.breakStart) == [june(17, 2), june(18, 2), june(25, 2)])
+        #expect(shifts.map(\.breakEnd) == [june(17, 3), june(18, 3), june(25, 3)])
+        #expect(shifts.allSatisfy { $0.dominantShiftType != nil })
+        #expect(!editor.isEditorPresented)
+        withExtendedLifetime(container) {}
+    }
+
+    @Test func daysWithAnOverlappingShiftAreSkipped() async throws {
+        let (editor, viewModel, _, container) = try makeNightEditor()
+        // Ends 23:00 on the 17th, so it overlaps that night but not the 16th's.
+        try viewModel.shiftRepository.insert(Shift(start: june(17, 15)!, end: june(17, 23)!))
+        editor.selectDays(days(16, 17, 18))
+        #expect(editor.skippedDays == [june(17)])
+        #expect(editor.newShiftCount == 2)
+
+        await editor.save()
+        #expect(try viewModel.shiftRepository.shifts(from: june(1)!, to: june(30)!).count == 3)
+
+        // Nothing is left to add the second time.
+        editor.presentNewShift()
+        editor.selectDays(days(16, 18))
+        #expect(!editor.isValid)
+        editor.selectDays([])
+        #expect(!editor.isValid)
+        withExtendedLifetime(container) {}
+    }
+
+    @Test func repeatingAWeekCopiesOnlyItsLastDays() throws {
+        let (editor, _, _, container) = try makeNightEditor()
+        editor.selectDays(days(8, 16, 18))
+        editor.repeatLastWeek()
+        #expect(editor.days == days(8, 16, 18, 23, 25))
+        editor.repeatLastWeek()
+        #expect(editor.days.count == 7)
+        #expect(SwedishMarket.calendar.firstWeekday == 2)
+        withExtendedLifetime(container) {}
+    }
+
+    @Test func severalDaysKeepTheirTimeOfDayWhenTheClocksChange() async throws {
+        let calendar = SwedishMarket.calendar
+        func date(_ day: Int, _ hour: Int = 0) -> Date {
+            calendar.date(from: DateComponents(year: 2026, month: 3, day: day, hour: hour))!
+        }
+        let dependencies = try makeDependencies(now: date(27, 8))
+        let editor = ShiftEditorViewModel(earningsViewModel: dependencies.viewModel, calendar: calendar, now: { date(27, 8) })
+        editor.presentNewShift()
+        editor.selectDays([date(27), date(30)])
+        await editor.save()
+
+        let shifts = try dependencies.viewModel.shiftRepository.shifts(from: date(1), to: date(31))
+        #expect(shifts.map(\.start) == [date(27, 8), date(30, 8)])
+        #expect(shifts.map(\.end) == [date(27, 16), date(30, 16)])
+    }
+
+    @Test func onlyTheTimeChangesWithSeveralDays() throws {
+        let (editor, _, _, container) = try makeNightEditor()
+        editor.selectDays(days(17, 18))
+        #expect(editor.endsNextDay)
+        editor.setStart(timeOf: june(1, 6)!)
+        editor.setEnd(timeOf: june(1, 14)!)
+        #expect(editor.start == june(17, 6))
+        #expect(editor.end == june(17, 14))
+        #expect(!editor.endsNextDay)
+        #expect(editor.days == days(17, 18))
+
+        // One day is an ordinary shift again, and follows its date.
+        editor.selectDays(days(18))
+        #expect(!editor.hasSeveralDays)
+        editor.start = june(20, 6)!
+        #expect(editor.days == days(20))
+        withExtendedLifetime(container) {}
+    }
+
+    @Test func aCalendarFailureHalfwayKeepsTheRemainingDays() async throws {
+        let (editor, viewModel, calendarService, container) = try makeNightEditor()
+        try await viewModel.calendarSync.connect()
+        calendarService.saveError = CalendarTestError.saveFailed
+        calendarService.savesBeforeError = 1
+        editor.selectDays(days(17, 18, 19))
+
+        await editor.save()
+        #expect(editor.errorMessage != nil)
+        #expect(editor.isEditorPresented)
+        #expect(editor.days == days(18, 19))
+
+        calendarService.saveError = nil
+        await editor.save()
+        let shifts = try viewModel.shiftRepository.shifts(from: june(1)!, to: june(30)!)
+        #expect(shifts.map(\.start) == [june(17, 22), june(18, 22), june(19, 22)])
+        #expect(shifts.allSatisfy { $0.calendarEventId != nil })
+        #expect(!editor.isEditorPresented)
+        withExtendedLifetime(container) {}
+    }
+
     @Test func repositoryRefreshesWhenTheCalendarMonthChanges() throws {
         let june = try #require(calendar.date(
             from: DateComponents(year: 2026, month: 6, day: 15)

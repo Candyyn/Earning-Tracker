@@ -177,7 +177,7 @@ struct ShiftView: View {
             Text("Passet tas bort från LiveTracker och, när kalendern är ansluten, från Kalender.")
         }
         .alert("Passproblem", isPresented: Binding(
-            get: { editor.errorMessage != nil },
+            get: { editor.errorMessage != nil && !editor.isEditorPresented },
             set: { if !$0 { editor.errorMessage = nil } }
         )) {
             Button("OK", role: .cancel) {}

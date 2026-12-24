@@ -60,6 +60,35 @@ final class LiveTrackerUITests: XCTestCase {
     }
 
     @MainActor
+    func testAShiftCanBeAddedOnSeveralDays() throws {
+        let app = launchApp(seedData: true)
+        openShifts(in: app)
+        let shiftRows = app.descendants(matching: .any).matching(identifier: "shifts.row")
+        XCTAssertEqual(shiftRows.count, 1)
+
+        tap(app.buttons["shifts.add"], toShow: app.navigationBars["Nytt pass"])
+        tap(app.buttons["shiftEditor.days"], toShow: app.navigationBars["Välj dagar"])
+        let repeatWeek = app.buttons["shiftDays.repeat"]
+        XCTAssertTrue(scrollUntilExists(repeatWeek, in: app))
+        tap(repeatWeek, toShow: app.navigationBars["2 dagar"])
+        tap(repeatWeek, toShow: app.navigationBars["3 dagar"])
+        attachScreenshot(of: app, named: "Several days")
+
+        // Today already has the seeded shift at the same time.
+        let form = app.navigationBars["2 nya pass"]
+        tap(app.navigationBars["3 dagar"].buttons.firstMatch, toShow: form)
+        XCTAssertTrue(app.staticTexts["shiftEditor.skipped"].exists)
+        attachScreenshot(of: app, named: "New shifts")
+        app.buttons["shiftEditor.save"].tap()
+        XCTAssertTrue(form.waitForNonExistence(timeout: 5))
+
+        // The weeks after today can fall in the next month.
+        let thisMonth = shiftRows.count
+        app.buttons["shifts.nextMonth"].tap()
+        XCTAssertTrue(waitForCount(shiftRows, 3 - thisMonth), "\(thisMonth) this month")
+    }
+
+    @MainActor
     func testEmptyMonthOffersAddShiftAction() throws {
         let app = launchApp(seedData: false)
 

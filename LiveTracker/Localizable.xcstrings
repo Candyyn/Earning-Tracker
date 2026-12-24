@@ -1,87 +1,117 @@
 {
-  "sourceLanguage": "sv",
-  "strings": {
-    "%": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%"
+  "sourceLanguage" : "sv",
+  "strings" : {
+    "%" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%"
           }
         }
       }
     },
-    "%@ per månad": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ per month"
+    "%@ per månad" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ per month"
           }
         }
       }
     },
-    "%@ procent": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ percent"
+    "%@ procent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ percent"
           }
         }
       }
     },
-    "%@ tim": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ h"
+    "%@ tim" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ h"
           }
         }
       }
     },
-    "%@-%@ i kvarskatt": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@-%2$@ in tax to pay"
+    "%@-%@ i kvarskatt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@-%2$@ in tax to pay"
           }
         },
-        "sv": {
-          "stringUnit": {
-            "state": "new",
-            "value": "%1$@-%2$@ i kvarskatt"
+        "sv" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@-%2$@ i kvarskatt"
           }
         }
       }
     },
-    "%lld av 12": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld of 12"
+    "%lld av %lld pass lades till. Resten kunde inte sparas i iCloud-kalendern: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld shifts were added. The rest could not be saved to the iCloud calendar: %3$@"
           }
         }
       }
     },
-    "%lld pass · %@": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%1$lld shift · %2$@"
+    "%lld av 12" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld of 12"
+          }
+        }
+      }
+    },
+    "%lld dagar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld days"
+          }
+        }
+      }
+    },
+    "%lld nya pass" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld new shifts"
+          }
+        }
+      }
+    },
+    "%lld pass · %@" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld shift · %2$@"
                 }
               },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%1$lld shifts · %2$@"
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld shifts · %2$@"
                 }
               }
             }
@@ -89,2648 +119,2759 @@
         }
       }
     },
-    "7-10 april 2026": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "7-10 April 2026"
+    "•" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "•"
           }
         }
       }
     },
-    "9-12 juni 2026": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "9-12 June 2026"
+    "7-10 april 2026" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7-10 April 2026"
           }
         }
       }
     },
-    "Alla händelser med klockslag i den valda kalendern räknas som arbetspass, men inte heldagshändelser. Välj en kalender som bara används för jobbet.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Every timed event in the chosen calendar counts as a shift, but all-day events do not. Pick a calendar used only for work."
+    "9-12 juni 2026" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "9-12 June 2026"
           }
         }
       }
     },
-    "Angränsande löneperiod förlängs så att lönehistoriken förblir sammanhängande.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The neighbouring pay period is extended so the pay history stays continuous."
+    "Ålder, kommun, kyrkotillhörighet, andra arbetsgivare, förmåner, avdrag och kapitalinkomster ingår inte." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Age, municipality, church membership, other employers, benefits, deductions and capital income are not included."
           }
         }
       }
     },
-    "Anslut kalender": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connect calendar"
+    "Alla händelser med klockslag i den valda kalendern räknas som arbetspass, men inte heldagshändelser. Välj en kalender som bara används för jobbet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every timed event in the chosen calendar counts as a shift, but all-day events do not. Pick a calendar used only for work."
           }
         }
       }
     },
-    "Ansluten": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connected"
+    "Alla valda dagar har redan ett pass på de här tiderna." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every chosen day already has a shift at these times."
           }
         }
       }
     },
-    "Antaganden": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Assumptions"
+    "Ändra beslut" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit decision"
           }
         }
       }
     },
-    "Använd %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Use %@"
+    "Angränsande löneperiod förlängs så att lönehistoriken förblir sammanhängande." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The neighbouring pay period is extended so the pay history stays continuous."
           }
         }
       }
     },
-    "Använd fast procent för extrajobb (sidoinkomst, oftast 30 %). Har du jämkning väljer du Skattetabell och lägger in beslutet där.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Use a fixed rate for a second job (usually 30%). If you have a tax adjustment, choose Tax table and add the decision there."
+    "Anslut kalender" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect calendar"
           }
         }
       }
     },
-    "Använd standardpass": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Use standard shift"
+    "Ansluten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected"
           }
         }
       }
     },
-    "Används inte": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not used"
+    "Antaganden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assumptions"
           }
         }
       }
     },
-    "April %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "April %@"
+    "Använd %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use %@"
           }
         }
       }
     },
-    "Arbetspass": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shifts"
+    "Använd fast procent för extrajobb (sidoinkomst, oftast 30 %). Har du jämkning väljer du Skattetabell och lägger in beslutet där." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use a fixed rate for a second job (usually 30%). If you have a tax adjustment, choose Tax table and add the decision there."
           }
         }
       }
     },
-    "Arbetspasset från kalenderlänken kunde inte hittas.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The shift from the calendar link could not be found."
+    "Använd standardpass" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use standard shift"
           }
         }
       }
     },
-    "Arbetspasset har ändrats i iCloud sedan det öppnades. Synka och öppna passet igen.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The shift has changed in iCloud since it was opened. Sync and open the shift again."
+    "Används inte" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not used"
           }
         }
       }
     },
-    "Avbryt": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancel"
+    "April %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "April %@"
           }
         }
       }
     },
-    "Befintliga kalendrar": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Existing calendars"
+    "Arbetspass" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shifts"
           }
         }
       }
     },
-    "Belopp dolt": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Amount hidden"
+    "Arbetspasset från kalenderlänken kunde inte hittas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shift from the calendar link could not be found."
           }
         }
       }
     },
-    "Beräknat": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Expected"
+    "Arbetspasset har ändrats i iCloud sedan det öppnades. Synka och öppna passet igen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shift has changed in iCloud since it was opened. Sync and open the shift again."
           }
         }
       }
     },
-    "Beräknat för månaden": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Expected for the month"
+    "Återställ standardtider" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset to standard hours"
           }
         }
       }
     },
-    "Betald rast": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Paid break"
+    "Åtkomst nekad" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Access denied"
           }
         }
       }
     },
-    "Betald rast räknas som arbetstid.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A paid break counts as working time."
+    "Avbryt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
           }
         }
       }
     },
-    "Bruttolön": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gross pay"
+    "Befintliga kalendrar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Existing calendars"
           }
         }
       }
     },
-    "Bruttolön per timme, före skatt, utan OB. Semesterersättningen är minst 12 % enligt lag; många avtal har 12,5 % eller mer.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gross pay per hour, before tax, without unsocial-hours pay. Holiday pay is at least 12 % by law; many agreements give 12.5 % or more."
+    "Belopp dolt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amount hidden"
           }
         }
       }
     },
-    "Byta kalender?": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Switch calendar?"
+    "Beräknat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expected"
           }
         }
       }
     },
-    "Börjar": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Starts"
+    "Beräknat för månaden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expected for the month"
           }
         }
       }
     },
-    "Dag": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Day"
+    "Betald rast" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paid break"
           }
         }
       }
     },
-    "Dag börjar": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Day starts"
+    "Betald rast räknas som arbetstid." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A paid break counts as working time."
           }
         }
       }
     },
-    "Dag · 08:00-17:00": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Day · 08:00-17:00"
+    "Börjar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starts"
           }
         }
       }
     },
-    "Dag, kväll och natt gäller tills nästa börjar. Om till exempel kväll och natt börjar samtidigt används inte kväll. Storhelgernas tider kan inte ändras.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Day, evening and night each last until the next one starts. If evening and night start at the same time, for example, evening is not used. Public holiday hours cannot be changed."
+    "Bruttolön" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gross pay"
           }
         }
       }
     },
-    "Databasfel": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Database error"
+    "Bruttolön per timme, före skatt, utan OB. Semesterersättningen är minst 12 % enligt lag; många avtal har 12,5 % eller mer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gross pay per hour, before tax, without unsocial-hours pay. Holiday pay is at least 12 % by law; many agreements give 12.5 % or more."
           }
         }
       }
     },
-    "Dataproblem": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Data problem"
+    "Byta kalender?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch calendar?"
           }
         }
       }
     },
-    "De sparade löneperioderna innehåller ett ogiltigt datumintervall.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The saved pay periods contain an invalid date range."
+    "Dag" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Day"
           }
         }
       }
     },
-    "Del av blandade pass": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Part of mixed shifts"
+    "Dag · 08:00-17:00" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Day · 08:00-17:00"
           }
         }
       }
     },
-    "Den lokala databasen kunde inte startas: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The local database could not be started: %@"
+    "Dag börjar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Day starts"
           }
         }
       }
     },
-    "Den valda kalendern kunde inte hittas. Välj kalender igen under Inställningar > Kalender. Ingen synkning utfördes.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chosen calendar could not be found. Choose a calendar again under Settings > Calendar. Nothing was synced."
+    "Dag, kväll och natt gäller tills nästa börjar. Om till exempel kväll och natt börjar samtidigt används inte kväll. Storhelgernas tider kan inte ändras." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Day, evening and night each last until the next one starts. If evening and night start at the same time, for example, evening is not used. Public holiday hours cannot be changed."
           }
         }
       }
     },
-    "Det finns redan ett beslut från den månaden.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "There is already a decision from that month."
+    "Dagar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Days"
           }
         }
       }
     },
-    "Det här är en grov prognos från LiveTracker-data, inte ett skattebesked från Skatteverket.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This is a rough forecast from LiveTracker data, not a tax decision from the Swedish Tax Agency."
+    "Databasfel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Database error"
           }
         }
       }
     },
-    "Det tar ungefär en minut. Allt kan ändras senare under Inställningar.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "It takes about a minute. Everything can be changed later in Settings."
+    "Dataproblem" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data problem"
           }
         }
       }
     },
-    "Din bruttolön per månad, före skatt och utan OB, så som den står på lönebeskedet. Jobbar du heltid behöver du inte ändra sysselsättningsgraden.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your gross pay per month, before tax and without unsocial-hours pay, as shown on your payslip. If you work full time, you don't need to change the employment rate."
+    "De sparade löneperioderna innehåller ett ogiltigt datumintervall." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The saved pay periods contain an invalid date range."
           }
         }
       }
     },
-    "Dina löneinställningar kunde inte läsas och standardvärden används. (%@)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your pay settings could not be read, so defaults are used. (%@)"
+    "Del av blandade pass" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Part of mixed shifts"
           }
         }
       }
     },
-    "Dina löneinställningar kunde inte läsas och standardvärden används. En kopia av de sparade inställningarna har behållits. (%@)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your pay settings could not be read, so defaults are used. A copy of the saved settings has been kept. (%@)"
+    "Den lokala databasen kunde inte startas: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The local database could not be started: %@"
           }
         }
       }
     },
-    "Dina löneinställningar kunde inte sparas: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your pay settings could not be saved: %@"
+    "Den valda kalendern kunde inte hittas. Välj kalender igen under Inställningar > Kalender. Ingen synkning utfördes." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The chosen calendar could not be found. Choose a calendar again under Settings > Calendar. Nothing was synced."
           }
         }
       }
     },
-    "Dina pass laddas upp till den nya kalendern. Händelser som redan finns där läses in som pass. Den gamla kalendern lämnas orörd.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your shifts are uploaded to the new calendar. Events already in it are read in as shifts. The old calendar is left untouched."
+    "Det finns redan ett beslut från den månaden." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is already a decision from that month."
           }
         }
       }
     },
-    "Dina sparade pass kunde inte läsas: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your saved shifts could not be read: %@"
+    "Det här är en grov prognos från LiveTracker-data, inte ett skattebesked från Skatteverket." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is a rough forecast from LiveTracker data, not a tax decision from the Swedish Tax Agency."
           }
         }
       }
     },
-    "Dragen skatt uppskattas från skatteinställningen i respektive löneperiod.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Withheld tax is estimated from each pay period's tax setting."
+    "Det tar ungefär en minut. Allt kan ändras senare under Inställningar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It takes about a minute. Everything can be changed later in Settings."
           }
         }
       }
     },
-    "Dras i skatt": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Withheld as tax"
+    "Din bruttolön per månad, före skatt och utan OB, så som den står på lönebeskedet. Jobbar du heltid behöver du inte ändra sysselsättningsgraden." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your gross pay per month, before tax and without unsocial-hours pay, as shown on your payslip. If you work full time, you don't need to change the employment rate."
           }
         }
       }
     },
-    "Dubbeltryck för att redigera passet.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Double-tap to edit the shift."
+    "Dina löneinställningar kunde inte läsas och standardvärden används. (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your pay settings could not be read, so defaults are used. (%@)"
           }
         }
       }
     },
-    "Efter preliminärskatt. Beräknat räknar med alla pass som är inlagda i månaden, även de som inte har varit än.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "After preliminary tax. Expected counts every shift added this month, including those still to come."
+    "Dina löneinställningar kunde inte läsas och standardvärden används. En kopia av de sparade inställningarna har behållits. (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your pay settings could not be read, so defaults are used. A copy of the saved settings has been kept. (%@)"
           }
         }
       }
     },
-    "Efter preliminärskatt. Beräknat är hela månadslönen plus OB för alla pass som är inlagda i månaden.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "After preliminary tax. Expected is your full salary plus unsocial-hours pay for every shift added this month."
+    "Dina löneinställningar kunde inte sparas: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your pay settings could not be saved: %@"
           }
         }
       }
     },
-    "Egna belopp": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Custom amounts"
+    "Dina pass laddas upp till den nya kalendern. Händelser som redan finns där läses in som pass. Den gamla kalendern lämnas orörd." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your shifts are uploaded to the new calendar. Events already in it are read in as shifts. The old calendar is left untouched."
           }
         }
       }
     },
-    "En kalendersynkning pågår redan. Vänta ett ögonblick och försök igen.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A calendar sync is already running. Wait a moment and try again."
+    "Dina sparade pass kunde inte läsas: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your saved shifts could not be read: %@"
           }
         }
       }
     },
-    "En löneperiod börjar redan på det datumet.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A pay period already starts on that date."
+    "Dragen skatt uppskattas från skatteinställningen i respektive löneperiod." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Withheld tax is estimated from each pay period's tax setting."
           }
         }
       }
     },
-    "Ett pass kan inte vara längre än 24 timmar.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A shift can't be longer than 24 hours."
+    "Dras i skatt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Withheld as tax"
           }
         }
       }
     },
-    "Fast procent": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fixed percentage"
+    "Dubbeltryck för att redigera passet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Double-tap to edit the shift."
           }
         }
       }
     },
-    "Fel: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Error: %@"
+    "Efter preliminärskatt. Beräknat är hela månadslönen plus OB för alla pass som är inlagda i månaden." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After preliminary tax. Expected is your full salary plus unsocial-hours pay for every shift added this month."
           }
         }
       }
     },
-    "Flera möjliga kalendrar hittades. Välj vilken kalender som ska användas under Inställningar > Kalender.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Several possible calendars were found. Choose which calendar to use under Settings > Calendar."
+    "Efter preliminärskatt. Beräknat räknar med alla pass som är inlagda i månaden, även de som inte har varit än." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After preliminary tax. Expected counts every shift added this month, including those still to come."
           }
         }
       }
     },
-    "Fortsätt": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Continue"
+    "Egna belopp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom amounts"
           }
         }
       }
     },
-    "Fortsätt redigera": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep editing"
+    "En kalendersynkning pågår redan. Vänta ett ögonblick och försök igen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A calendar sync is already running. Wait a moment and try again."
           }
         }
       }
     },
-    "Fredag": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Friday"
+    "En löneperiod börjar redan på det datumet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A pay period already starts on that date."
           }
         }
       }
     },
-    "Från %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "From %@"
+    "En prick visar dagar som redan har pass." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A dot marks days that already have shifts."
           }
         }
       }
     },
-    "Från början": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "From the start"
+    "Ett pass kan inte vara längre än 24 timmar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A shift can't be longer than 24 hours."
           }
         }
       }
     },
-    "Från ett datum…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "From a date…"
+    "Fast procent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixed percentage"
           }
         }
       }
     },
-    "Föregående månad": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Previous month"
+    "Fel: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Error: %@"
           }
         }
       }
     },
-    "Gäller från": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Applies from"
+    "Flera dagar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Several days"
           }
         }
       }
     },
-    "Gäller nu": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Current"
+    "Flera möjliga kalendrar hittades. Välj vilken kalender som ska användas under Inställningar > Kalender." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Several possible calendars were found. Choose which calendar to use under Settings > Calendar."
           }
         }
       }
     },
-    "Har du fått ett beslut om jämkning från Skatteverket används procentsatsen i beslutet i stället för skattetabellen. Det gäller längst till årets slut. Sedan används skattetabellen igen, tills du lägger in ett nytt beslut.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "If the Swedish Tax Agency has given you a tax adjustment (jämkning), the rate in the decision is used instead of the tax table. It applies until the end of the year at most. After that the tax table is used again, until you add a new decision."
+    "Föregående månad" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous month"
           }
         }
       }
     },
-    "Hela dygnet": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All day"
+    "Fortsätt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue"
           }
         }
       }
     },
-    "Helg": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Weekend"
+    "Fortsätt redigera" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep editing"
           }
         }
       }
     },
-    "Helg börjar": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Weekend starts"
+    "Från %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From %@"
           }
         }
       }
     },
-    "Helg börjar kl.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Weekend start time"
+    "Från början" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From the start"
           }
         }
       }
     },
-    "Helg slutar": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Weekend ends"
+    "Från ett datum…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From a date…"
           }
         }
       }
     },
-    "Helg slutar kl.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Weekend end time"
+    "Fredag" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Friday"
           }
         }
       }
     },
-    "Huvudtyp för %lld pass": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Main type for %lld shifts"
+    "Gäller från" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Applies from"
           }
         }
       }
     },
-    "Huvudtyp för 1 pass": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Main type for 1 shift"
+    "Gäller nu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current"
           }
         }
       }
     },
-    "Högre säkerhet": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Higher confidence"
+    "Har du fått ett beslut om jämkning från Skatteverket används procentsatsen i beslutet i stället för skattetabellen. Det gäller längst till årets slut. Sedan används skattetabellen igen, tills du lägger in ett nytt beslut." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If the Swedish Tax Agency has given you a tax adjustment (jämkning), the rate in the decision is used instead of the tax table. It applies until the end of the year at most. After that the tax table is used again, until you add a new decision."
           }
         }
       }
     },
-    "Inga inkomster att uppskatta": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No income to estimate"
+    "Hela dygnet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All day"
           }
         }
       }
     },
-    "Inga löneinställningar fanns sparade.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No pay settings were saved."
+    "Helg" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weekend"
           }
         }
       }
     },
-    "Inga pass": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No shifts"
+    "Helg börjar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weekend starts"
           }
         }
       }
     },
-    "Ingen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "None"
+    "Helg börjar kl." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weekend start time"
           }
         }
       }
     },
-    "Ingen skrivbar iCloud-kalender hittades. Aktivera Kalender i iCloud och försök igen.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No writable iCloud calendar was found. Turn on Calendar in iCloud and try again."
+    "Helg slutar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weekend ends"
           }
         }
       }
     },
-    "Inkludera rast": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Include break"
+    "Helg slutar kl." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weekend end time"
           }
         }
       }
     },
-    "Inkomstår": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Income year"
+    "Högre säkerhet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Higher confidence"
           }
         }
       }
     },
-    "Inställningar": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Settings"
+    "Hoppas över, har redan ett pass då: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skipped, already has a shift then: %@"
           }
         }
       }
     },
-    "Inställningsproblem": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Settings problem"
+    "Huvudtyp för %lld pass" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Main type for %lld shifts"
           }
         }
       }
     },
-    "Inte ansluten": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not connected"
+    "Huvudtyp för 1 pass" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Main type for 1 shift"
           }
         }
       }
     },
-    "Inte i arbete just nu": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not working right now"
+    "Inga inkomster att uppskatta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No income to estimate"
           }
         }
       }
     },
-    "Integritet": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Privacy"
+    "Inga löneinställningar fanns sparade." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No pay settings were saved."
           }
         }
       }
     },
-    "Intjänat": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Earned"
+    "Inga pass" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No shifts"
           }
         }
       }
     },
-    "Intjänat hittills": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Earned so far"
+    "Ingen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
           }
         }
       }
     },
-    "Intjänat räknas upp live under passet, med rätt OB för kväll, natt, helg och storhelg.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Earnings count up live during your shift, with the right unsocial-hours pay for evenings, nights, weekends and public holidays."
+    "Ingen skrivbar iCloud-kalender hittades. Aktivera Kalender i iCloud och försök igen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No writable iCloud calendar was found. Turn on Calendar in iCloud and try again."
           }
         }
       }
     },
-    "Juni %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "June %@"
+    "Inkludera rast" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Include break"
           }
         }
       }
     },
-    "Jämkning": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tax adjustment"
+    "Inkomstår" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Income year"
           }
         }
       }
     },
-    "Jämkning %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adjusted %@"
+    "Inställningar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings"
           }
         }
       }
     },
-    "Kalender": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Calendar"
+    "Inställningsproblem" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings problem"
           }
         }
       }
     },
-    "Kalendern kunde inte anslutas: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The calendar could not be connected: %@"
+    "Inte ansluten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not connected"
           }
         }
       }
     },
-    "Kalendern returnerade inget id för det sparade arbetspasset.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The calendar returned no ID for the saved shift."
+    "Inte i arbete just nu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not working right now"
           }
         }
       }
     },
-    "Kalenderproblem": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Calendar problem"
+    "Integritet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy"
           }
         }
       }
     },
-    "Kalendersynk": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Calendar sync"
+    "Intjänat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Earned"
           }
         }
       }
     },
-    "Kalendersynken misslyckades: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Calendar sync failed: %@"
+    "Intjänat hittills" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Earned so far"
           }
         }
       }
     },
-    "Kalenderåtkomst nekades. Aktivera full kalenderåtkomst i Inställningar.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Calendar access was denied. Turn on full calendar access in Settings."
+    "Intjänat räknas upp live under passet, med rätt OB för kväll, natt, helg och storhelg." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Earnings count up live during your shift, with the right unsocial-hours pay for evenings, nights, weekends and public holidays."
           }
         }
       }
     },
-    "Kalenderåtkomst är avstängd. Du kan slå på den i Inställningar senare.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Calendar access is off. You can turn it on in Settings later."
+    "Jämkning" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tax adjustment"
           }
         }
       }
     },
-    "Kassera ändringar": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Discard changes"
+    "Jämkning %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adjusted %@"
           }
         }
       }
     },
-    "Kassera ändringar?": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Discard changes?"
+    "Juni %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "June %@"
           }
         }
       }
     },
-    "Klar": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Done"
+    "Kalender" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calendar"
           }
         }
       }
     },
-    "Kommunalskatt": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Municipal tax"
+    "Kalenderåtkomst är avstängd. Du kan slå på den i Inställningar senare." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calendar access is off. You can turn it on in Settings later."
           }
         }
       }
     },
-    "Kommunalskatten står på ditt skattebesked eller lönebesked (kommun och region tillsammans).": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your municipal tax is on your tax decision or payslip (municipality and region together)."
+    "Kalenderåtkomst nekades. Aktivera full kalenderåtkomst i Inställningar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calendar access was denied. Turn on full calendar access in Settings."
           }
         }
       }
     },
-    "Kommunalskatten står på ditt skattebesked eller lönebesked (kommun och region tillsammans). Nivån i skattetabellen följer passen du har lagt in i månaden.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your municipal tax is on your tax decision or payslip (municipality and region together). The tax table level follows the shifts you have added for the month."
+    "Kalendern kunde inte anslutas: %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The calendar could not be connected: %@"
           }
         }
       }
     },
-    "Koppla från": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Disconnect"
+    "Kalendern returnerade inget id för det sparade arbetspasset." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The calendar returned no ID for the saved shift."
           }
         }
       }
     },
-    "Koppla från kalender": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Disconnect calendar"
+    "Kalenderproblem" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calendar problem"
           }
         }
       }
     },
-    "Koppla från kalender?": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Disconnect calendar?"
+    "Kalendersynk" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calendar sync"
           }
         }
       }
     },
-    "Kväll": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Evening"
+    "Kalendersynken misslyckades: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calendar sync failed: %@"
           }
         }
       }
     },
-    "Kväll börjar": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Evening starts"
+    "Kassera ändringar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard changes"
           }
         }
       }
     },
-    "Kväll · 16:00-23:00": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Evening · 16:00-23:00"
+    "Kassera ändringar?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard changes?"
           }
         }
       }
     },
-    "Lägg in beslutet från Skatteverket om du har jämkning.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add the decision from the Swedish Tax Agency if you have a tax adjustment (jämkning)."
+    "Klar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
           }
         }
       }
     },
-    "Lägg till": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add"
+    "Kommunalskatt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Municipal tax"
           }
         }
       }
     },
-    "Lägg till beslut": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add decision"
+    "Kommunalskatten står på ditt skattebesked eller lönebesked (kommun och region tillsammans)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your municipal tax is on your tax decision or payslip (municipality and region together)."
           }
         }
       }
     },
-    "Lägg till ett pass för att börja följa månaden.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add a shift to start following the month."
+    "Kommunalskatten står på ditt skattebesked eller lönebesked (kommun och region tillsammans). Nivån i skattetabellen följer passen du har lagt in i månaden." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your municipal tax is on your tax decision or payslip (municipality and region together). The tax table level follows the shifts you have added for the month."
           }
         }
       }
     },
-    "Lägg till ny lön": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add new wage"
+    "Kopierar dagarna i den sista valda veckan till veckan efter. Tryck igen för fler veckor." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copies the days of the last chosen week to the week after. Tap again for more weeks."
           }
         }
       }
     },
-    "Lägg till pass": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add shift"
+    "Koppla från" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnect"
           }
         }
       }
     },
-    "Lägg till pass under %@ för att skapa en uppskattning.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add shifts in %@ to create an estimate."
+    "Koppla från kalender" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnect calendar"
           }
         }
       }
     },
-    "Lämna tomt för att använda de vanliga timmarna. Med månadslön används timmarna bara när månadens schema inte är komplett.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Leave empty to use the usual hours. With a monthly salary, the hours are only used when the month's schedule isn't complete."
+    "Koppla från kalender?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnect calendar?"
           }
         }
       }
     },
-    "Låg säkerhet": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Low confidence"
+    "Kväll" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evening"
           }
         }
       }
     },
-    "Lön": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pay"
+    "Kväll · 16:00-23:00" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evening · 16:00-23:00"
           }
         }
       }
     },
-    "Löneform": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pay type"
+    "Kväll börjar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evening starts"
           }
         }
       }
     },
-    "Lönehistorik": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pay history"
+    "Låg säkerhet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low confidence"
           }
         }
       }
     },
-    "Löneperiod": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pay period"
+    "Lägg in beslutet från Skatteverket om du har jämkning." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add the decision from the Swedish Tax Agency if you have a tax adjustment (jämkning)."
           }
         }
       }
     },
-    "Löneperioden är inte tillgänglig": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The pay period is not available"
+    "Lägg till" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
           }
         }
       }
     },
-    "Lördag": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saturday"
+    "Lägg till beslut" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add decision"
           }
         }
       }
     },
-    "Lördag och söndag": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saturday and Sunday"
+    "Lägg till ett pass för att börja följa månaden." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a shift to start following the month."
           }
         }
       }
     },
-    "Medelhög säkerhet": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Medium confidence"
+    "Lägg till ny lön" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add new wage"
           }
         }
       }
     },
-    "Mellan kvarskatt och %@ tillbaka": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Between tax to pay and %@ back"
+    "Lägg till pass" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add shift"
           }
         }
       }
     },
-    "Månader med inkomst": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Months with income"
+    "Lägg till pass under %@ för att skapa en uppskattning." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add shifts in %@ to create an estimate."
           }
         }
       }
     },
-    "Månader som avviker": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Months that differ"
+    "Lämna tomt för att använda de vanliga timmarna. Med månadslön används timmarna bara när månadens schema inte är komplett." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave empty to use the usual hours. With a monthly salary, the hours are only used when the month's schedule isn't complete."
           }
         }
       }
     },
-    "Månadslön": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Monthly salary"
+    "Lön" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pay"
           }
         }
       }
     },
-    "Månadslön (kr)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Monthly salary (SEK)"
+    "Löneform" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pay type"
           }
         }
       }
     },
-    "Månadslön ÷ 600/400/300/150": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Monthly salary ÷ 600/400/300/150"
+    "Lönehistorik" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pay history"
           }
         }
       }
     },
-    "Måndag": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Monday"
+    "Löneperiod" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pay period"
           }
         }
       }
     },
-    "Möjlig kvarskatt": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Possible tax to pay"
+    "Löneperioden är inte tillgänglig" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The pay period is not available"
           }
         }
       }
     },
-    "Möjlig utbetalning": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Possible payout"
+    "Lördag" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saturday"
           }
         }
       }
     },
-    "Möjlig återbäring": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Possible refund"
+    "Lördag och söndag" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saturday and Sunday"
           }
         }
       }
     },
-    "Natt": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Night"
+    "Månader med inkomst" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Months with income"
           }
         }
       }
     },
-    "Natt börjar": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Night starts"
+    "Månader som avviker" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Months that differ"
           }
         }
       }
     },
-    "Natt · 22:00-07:00": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Night · 22:00-07:00"
+    "Månadslön" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monthly salary"
           }
         }
       }
     },
-    "Nettobeloppen använder Skatteverkets skattetabeller för din kommun.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Net amounts use the Swedish Tax Agency's tax tables for your municipality."
+    "Månadslön (kr)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monthly salary (SEK)"
           }
         }
       }
     },
-    "Normal period": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Normal period"
+    "Månadslön ÷ 600/400/300/150" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monthly salary ÷ 600/400/300/150"
           }
         }
       }
     },
-    "Ny lön": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New wage"
+    "Måndag" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monday"
           }
         }
       }
     },
-    "Nytt beslut": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New decision"
+    "Medelhög säkerhet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medium confidence"
           }
         }
       }
     },
-    "Nytt pass": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New shift"
+    "Mellan kvarskatt och %@ tillbaka" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Between tax to pay and %@ back"
           }
         }
       }
     },
-    "När gäller ändringen?": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "When does the change apply?"
+    "Möjlig återbäring" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Possible refund"
           }
         }
       }
     },
-    "Nästa månad": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Next month"
+    "Möjlig kvarskatt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Possible tax to pay"
           }
         }
       }
     },
-    "OB-regler": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unsocial-hours rules"
+    "Möjlig utbetalning" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Possible payout"
           }
         }
       }
     },
-    "OB-tider": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unsocial hours"
+    "När gäller ändringen?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When does the change apply?"
           }
         }
       }
     },
-    "OB-tillägg": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unsocial-hours pay"
+    "Nästa månad" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next month"
           }
         }
       }
     },
-    "OB-tillägg per timme": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unsocial-hours pay per hour"
+    "Natt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Night"
           }
         }
       }
     },
-    "OK": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OK"
+    "Natt · 22:00-07:00" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Night · 22:00-07:00"
           }
         }
       }
     },
-    "Obetald rast dras av från arbetstiden.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "An unpaid break is deducted from working time."
+    "Natt börjar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Night starts"
           }
         }
       }
     },
-    "Okänt fel": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unknown error"
+    "Nettobeloppen använder Skatteverkets skattetabeller för din kommun." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Net amounts use the Swedish Tax Agency's tax tables for your municipality."
           }
         }
       }
     },
-    "Osparade ändringar går förlorade.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unsaved changes will be lost."
+    "Normal period" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normal period"
           }
         }
       }
     },
-    "Pass": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shifts"
+    "Ny lön" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New wage"
           }
         }
       }
     },
-    "Pass från och med datumet räknas om, till och med %@. Tidigare pass ändras inte.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shifts from this date until %@ are recalculated. Earlier shifts don't change."
+    "Nytt beslut" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New decision"
           }
         }
       }
     },
-    "Pass från och med datumet räknas om. Tidigare pass ändras inte.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shifts from this date are recalculated. Earlier shifts don't change."
+    "Nytt pass" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New shift"
           }
         }
       }
     },
-    "Pass sparade i LiveTracker ingår. En månadslön räknas som hel lön från månaden med ditt första pass.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shifts saved in LiveTracker are included. A monthly salary counts in full from the month of your first shift."
+    "OB-regler" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unsocial-hours rules"
           }
         }
       }
     },
-    "Passen finns kvar både i appen och i kalendern, men ändringar synkas inte längre.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your shifts stay in both the app and the calendar, but changes no longer sync."
+    "OB-tider" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unsocial hours"
           }
         }
       }
     },
-    "Passen kan synkas med en kalender i iCloud.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shifts can sync with a calendar in iCloud."
+    "OB-tillägg" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unsocial-hours pay"
           }
         }
       }
     },
-    "Passen kunde inte tas bort: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The shifts could not be deleted: %@"
+    "OB-tillägg per timme" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unsocial-hours pay per hour"
           }
         }
       }
     },
-    "Passen synkas med en kalender i iCloud, så de finns på alla dina enheter. Ändringar i kalendern läses in i appen.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shifts sync with a calendar in iCloud, so they're on all your devices. Changes in the calendar are read into the app."
+    "Obetald rast dras av från arbetstiden." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An unpaid break is deducted from working time."
           }
         }
       }
     },
-    "Passet har tagits bort, troligen i iCloud-kalendern. Stäng och öppna passlistan igen.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The shift has been deleted, probably in the iCloud calendar. Close and reopen the shift list."
+    "OK" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
           }
         }
       }
     },
-    "Passet kunde inte läsas: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The shift could not be read: %@"
+    "Okänt fel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown error"
           }
         }
       }
     },
-    "Passet kunde inte sparas: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The shift could not be saved: %@"
+    "Öppna Inställningar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings"
           }
         }
       }
     },
-    "Passet måste sluta efter att det börjar.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The shift must end after it starts."
+    "Osparade ändringar går förlorade." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unsaved changes will be lost."
           }
         }
       }
     },
-    "Passet sparades i iCloud men den lokala kopian kunde inte uppdateras: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The shift was saved in iCloud but the local copy could not be updated: %@"
+    "Påsk, pingst, midsommar, jul och nyår" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Easter, Whitsun, Midsummer, Christmas and New Year"
           }
         }
       }
     },
-    "Passet tas bort från LiveTracker och, när kalendern är ansluten, från Kalender.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The shift is deleted from LiveTracker and, when the calendar is connected, from Calendar."
+    "Pass" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shifts"
           }
         }
       }
     },
-    "Passet togs inte bort eftersom iCloud-kalendern inte kunde uppdateras: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The shift was not deleted because the iCloud calendar could not be updated: %@"
+    "Pass från och med datumet räknas om, till och med %@. Tidigare pass ändras inte." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shifts from this date until %@ are recalculated. Earlier shifts don't change."
           }
         }
       }
     },
-    "Passet ändrades inte eftersom iCloud-kalendern inte kunde uppdateras: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The shift was not changed because the iCloud calendar could not be updated: %@"
+    "Pass från och med datumet räknas om. Tidigare pass ändras inte." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shifts from this date are recalculated. Earlier shifts don't change."
           }
         }
       }
     },
-    "Passproblem": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shift problem"
+    "Pass sparade i LiveTracker ingår. En månadslön räknas som hel lön från månaden med ditt första pass." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shifts saved in LiveTracker are included. A monthly salary counts in full from the month of your first shift."
           }
         }
       }
     },
-    "Per timme den här månaden, efter preliminärskatt och med OB-tillägg. Beloppen varierar med månadens arbetstid.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Per hour this month, after preliminary tax and including unsocial-hours pay. The amounts vary with the month's working hours."
+    "Passen finns kvar både i appen och i kalendern, men ändringar synkas inte längre." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your shifts stay in both the app and the calendar, but changes no longer sync."
           }
         }
       }
     },
-    "Per timme, inklusive semesterersättning, preliminärskatt och OB-tillägg.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Per hour, including holiday pay, preliminary tax and unsocial-hours pay."
+    "Passen kan synkas med en kalender i iCloud." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shifts can sync with a calendar in iCloud."
           }
         }
       }
     },
-    "Preliminärskatt": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preliminary tax"
+    "Passen kunde inte tas bort: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shifts could not be deleted: %@"
           }
         }
       }
     },
-    "Påsk, pingst, midsommar, jul och nyår": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Easter, Whitsun, Midsummer, Christmas and New Year"
+    "Passen slutar dagen efter." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shifts end the day after."
           }
         }
       }
     },
-    "Rast": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Break"
+    "Passen synkas med en kalender i iCloud, så de finns på alla dina enheter. Ändringar i kalendern läses in i appen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shifts sync with a calendar in iCloud, so they're on all your devices. Changes in the calendar are read into the app."
           }
         }
       }
     },
-    "Rasten måste ligga inom passet och sluta efter att den börjar.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The break must be within the shift and end after it starts."
+    "Passet ändrades inte eftersom iCloud-kalendern inte kunde uppdateras: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shift was not changed because the iCloud calendar could not be updated: %@"
           }
         }
       }
     },
-    "Redigera": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit"
+    "Passet har tagits bort, troligen i iCloud-kalendern. Stäng och öppna passlistan igen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shift has been deleted, probably in the iCloud calendar. Close and reopen the shift list."
           }
         }
       }
     },
-    "Redigera pass": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit shift"
+    "Passet kunde inte läsas: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shift could not be read: %@"
           }
         }
       }
     },
-    "Rätt löneperiod väljs automatiskt utifrån när varje pass ligger.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The right pay period is chosen automatically from when each shift takes place."
+    "Passet kunde inte sparas: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shift could not be saved: %@"
           }
         }
       }
     },
-    "Rätta befintlig": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Correct existing"
+    "Passet måste sluta efter att det börjar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shift must end after it starts."
           }
         }
       }
     },
-    "Schema": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Schedule"
+    "Passet sparades i iCloud men den lokala kopian kunde inte uppdateras: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shift was saved in iCloud but the local copy could not be updated: %@"
           }
         }
       }
     },
-    "Se vad du tjänar medan du jobbar": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "See what you earn while you work"
+    "Passet tas bort från LiveTracker och, när kalendern är ansluten, från Kalender." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shift is deleted from LiveTracker and, when the calendar is connected, from Calendar."
           }
         }
       }
     },
-    "Semesterersättning": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Holiday pay"
+    "Passet togs inte bort eftersom iCloud-kalendern inte kunde uppdateras: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shift was not deleted because the iCloud calendar could not be updated: %@"
           }
         }
       }
     },
-    "Skapa ny kalender \"%@\"": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Create new calendar \"%@\""
+    "Passproblem" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shift problem"
           }
         }
       }
     },
-    "Skatt": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tax"
+    "Per timme den här månaden, efter preliminärskatt och med OB-tillägg. Beloppen varierar med månadens arbetstid." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per hour this month, after preliminary tax and including unsocial-hours pay. The amounts vary with the month's working hours."
           }
         }
       }
     },
-    "Skatt enligt beslutet": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tax in the decision"
+    "Per timme, inklusive semesterersättning, preliminärskatt och OB-tillägg." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per hour, including holiday pay, preliminary tax and unsocial-hours pay."
           }
         }
       }
     },
-    "Skatt och OB-tillägg följer med från lönen innan och kan ändras efteråt.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tax and unsocial-hours pay carry over from the previous wage and can be changed afterwards."
+    "Preliminärskatt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preliminary tax"
           }
         }
       }
     },
-    "Skatten måste vara mellan 0 och 100 %.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tax must be between 0 and 100%."
+    "Rast" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Break"
           }
         }
       }
     },
-    "Skatten räknas om för månaderna som beslutet gällde.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tax is recalculated for the months the decision covered."
+    "Rasten måste ligga inom passet och sluta efter att den börjar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The break must be within the shift and end after it starts."
           }
         }
       }
     },
-    "Skatteproblem": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tax problem"
+    "Rätt löneperiod väljs automatiskt utifrån när varje pass ligger." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The right pay period is chosen automatically from when each shift takes place."
           }
         }
       }
     },
-    "Skattereglerna för %@ finns inte i appen ännu. Beräkningen använder %@ års regler tills appen uppdateras.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The tax rules for %1$@ are not in the app yet. The calculation uses the %2$@ rules until the app is updated."
+    "Rätta befintlig" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correct existing"
+          }
+        }
+      }
+    },
+    "Redigera" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit"
+          }
+        }
+      }
+    },
+    "Redigera pass" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit shift"
+          }
+        }
+      }
+    },
+    "Rensa" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        }
+      }
+    },
+    "Samma dagar veckan efter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same Days the Week After"
+          }
+        }
+      }
+    },
+    "Schema" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schedule"
+          }
+        }
+      }
+    },
+    "Se vad du tjänar medan du jobbar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See what you earn while you work"
+          }
+        }
+      }
+    },
+    "Semesterersättning" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Holiday pay"
+          }
+        }
+      }
+    },
+    "Skapa ny kalender \"%@\"" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create new calendar \"%@\""
+          }
+        }
+      }
+    },
+    "Skatt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tax"
+          }
+        }
+      }
+    },
+    "Skatt enligt beslutet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tax in the decision"
+          }
+        }
+      }
+    },
+    "Skatt och OB-tillägg följer med från lönen innan och kan ändras efteråt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tax and unsocial-hours pay carry over from the previous wage and can be changed afterwards."
+          }
+        }
+      }
+    },
+    "Skatteåterbäring" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tax refund"
+          }
+        }
+      }
+    },
+    "Skatteåterbäring betalas normalt ut året efter inkomståret." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tax refunds are normally paid the year after the income year."
+          }
+        }
+      }
+    },
+    "Skatten måste vara mellan 0 och 100 %." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tax must be between 0 and 100%."
+          }
+        }
+      }
+    },
+    "Skatten räknas om för månaderna som beslutet gällde." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tax is recalculated for the months the decision covered."
+          }
+        }
+      }
+    },
+    "Skatteproblem" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tax problem"
+          }
+        }
+      }
+    },
+    "Skattereglerna för %@ finns inte i appen ännu. Beräkningen använder %@ års regler tills appen uppdateras." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The tax rules for %1$@ are not in the app yet. The calculation uses the %2$@ rules until the app is updated."
           }
         },
-        "sv": {
-          "stringUnit": {
-            "state": "new",
-            "value": "Skattereglerna för %1$@ finns inte i appen ännu. Beräkningen använder %2$@ års regler tills appen uppdateras."
+        "sv" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Skattereglerna för %1$@ finns inte i appen ännu. Beräkningen använder %2$@ års regler tills appen uppdateras."
           }
         }
       }
     },
-    "Skattetabell": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tax table"
+    "Skattetabell" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tax table"
           }
         }
       }
     },
-    "Skatteuppskattningen kunde inte beräknas: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The tax estimate could not be calculated: %@"
+    "Skatteuppskattningen kunde inte beräknas: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The tax estimate could not be calculated: %@"
           }
         }
       }
     },
-    "Skatteåterbäring": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tax refund"
+    "Slutar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ends"
           }
         }
       }
     },
-    "Skatteåterbäring betalas normalt ut året efter inkomståret.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tax refunds are normally paid the year after the income year."
+    "Slutet följer automatiskt av när nästa lön börjar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The end follows automatically from when the next wage starts."
           }
         }
       }
     },
-    "Slutar": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ends"
+    "Slutlig skatt använder Skatteverkets regler för året med 32-36 % kombinerad lokal skatt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Final tax uses the Swedish Tax Agency's rules for the year with 32-36 % combined local tax."
           }
         }
       }
     },
-    "Slutet följer automatiskt av när nästa lön börjar.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The end follows automatically from when the next wage starts."
+    "Söndag" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunday"
           }
         }
       }
     },
-    "Slutlig skatt använder Skatteverkets regler för året med 32-36 % kombinerad lokal skatt.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Final tax uses the Swedish Tax Agency's rules for the year with 32-36 % combined local tax."
+    "Spara" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
           }
         }
       }
     },
-    "Spara": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save"
+    "Spårade data" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tracked data"
           }
         }
       }
     },
-    "Spårade data": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tracked data"
+    "Standard" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard"
           }
         }
       }
     },
-    "Standard": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Standard"
+    "Standardformeln följer kommunala och regionala avtal. Har du ett annat avtal, till exempel Handels eller Unionen, välj Egna belopp och fyll i kronor per timme från avtalet eller lönebeskedet. När tilläggen gäller ställer du in under OB-tider." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The standard formula follows the municipal and regional agreements. If you have another agreement, such as Handels or Unionen, choose Custom amounts and enter kronor per hour from your agreement or payslip. Set when the supplements apply under Unsocial hours."
           }
         }
       }
     },
-    "Standardformeln följer kommunala och regionala avtal. Har du ett annat avtal, till exempel Handels eller Unionen, välj Egna belopp och fyll i kronor per timme från avtalet eller lönebeskedet. När tilläggen gäller ställer du in under OB-tider.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The standard formula follows the municipal and regional agreements. If you have another agreement, such as Handels or Unionen, choose Custom amounts and enter kronor per hour from your agreement or payslip. Set when the supplements apply under Unsocial hours."
+    "Stäng av för att dölja alla belopp i appen, till exempel när någon tittar på skärmen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn off to hide every amount in the app, for example when someone is looking at your screen."
           }
         }
       }
     },
-    "Startdatum måste vara före slutdatum.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The start date must be before the end date."
+    "Stäng tangentbord" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide keyboard"
           }
         }
       }
     },
-    "Startdatumet överlappar föregående löneperiod.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The start date overlaps the previous pay period."
+    "Startdatum måste vara före slutdatum." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The start date must be before the end date."
           }
         }
       }
     },
-    "Steg %lld av %lld": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Step %1$lld of %2$lld"
+    "Startdatumet överlappar föregående löneperiod." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The start date overlaps the previous pay period."
+          }
+        }
+      }
+    },
+    "Steg %lld av %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step %1$lld of %2$lld"
           }
         },
-        "sv": {
-          "stringUnit": {
-            "state": "new",
-            "value": "Steg %1$lld av %2$lld"
+        "sv" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steg %1$lld av %2$lld"
           }
         }
       }
     },
-    "Storhelg A": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Public holiday A"
+    "Storhelg A" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Public holiday A"
           }
         }
       }
     },
-    "Storhelg B": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Public holiday B"
+    "Storhelg B" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Public holiday B"
           }
         }
       }
     },
-    "Stäng av för att dölja alla belopp i appen, till exempel när någon tittar på skärmen.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Turn off to hide every amount in the app, for example when someone is looking at your screen."
+    "Synk misslyckades" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync failed"
           }
         }
       }
     },
-    "Stäng tangentbord": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hide keyboard"
+    "Synka nu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync now"
           }
         }
       }
     },
-    "Synk misslyckades": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sync failed"
+    "Synkar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Syncing"
           }
         }
       }
     },
-    "Synka nu": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sync now"
+    "Sysselsättningsgrad" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Employment rate"
           }
         }
       }
     },
-    "Synkar": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Syncing"
+    "Ta bort" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete"
           }
         }
       }
     },
-    "Sysselsättningsgrad": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Employment rate"
+    "Ta bort beslut" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove decision"
           }
         }
       }
     },
-    "Söndag": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sunday"
+    "Ta bort beslutet?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove the decision?"
           }
         }
       }
     },
-    "Ta bort": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete"
+    "Ta bort löneperiod" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete pay period"
           }
         }
       }
     },
-    "Ta bort beslut": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remove decision"
+    "Ta bort löneperiod?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete pay period?"
           }
         }
       }
     },
-    "Ta bort beslutet?": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remove the decision?"
+    "Ta bort pass" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete shift"
           }
         }
       }
     },
-    "Ta bort löneperiod": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete pay period"
+    "Ta bort pass?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete shift?"
           }
         }
       }
     },
-    "Ta bort löneperiod?": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete pay period?"
+    "Tidigaste period" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Earliest period"
           }
         }
       }
     },
-    "Ta bort pass": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete shift"
+    "Till och med %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Until %@"
           }
         }
       }
     },
-    "Ta bort pass?": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete shift?"
+    "Tillbaka" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back"
           }
         }
       }
     },
-    "Tidigaste period": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Earliest period"
+    "Tills vidare" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Until further notice"
           }
         }
       }
     },
-    "Till och med %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Until %@"
+    "tim" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "h"
           }
         }
       }
     },
-    "Tillbaka": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Back"
+    "Timlön" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hourly wage"
           }
         }
       }
     },
-    "Tills vidare": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Until further notice"
+    "Timlön (kr)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hourly wage (SEK)"
           }
         }
       }
     },
-    "Timlön": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hourly wage"
+    "Timmar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hours"
           }
         }
       }
     },
-    "Timlön (kr)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hourly wage (SEK)"
+    "Timmar per månad" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hours per month"
           }
         }
       }
     },
-    "Timmar": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hours"
+    "Timmar per typ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hours by type"
           }
         }
       }
     },
-    "Timmar per månad": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hours per month"
+    "Totalt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total"
           }
         }
       }
     },
-    "Timmar per typ": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hours by type"
+    "Trettondagen, 1 maj, Kristi himmelsfärd, nationaldagen, alla helgons dag" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Epiphany, 1 May, Ascension Day, National Day, All Saints' Day"
           }
         }
       }
     },
-    "Totalt": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Total"
+    "Uppskattad dragen skatt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimated withheld tax"
           }
         }
       }
     },
-    "Trettondagen, 1 maj, Kristi himmelsfärd, nationaldagen, alla helgons dag": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Epiphany, 1 May, Ascension Day, National Day, All Saints' Day"
+    "Uppskattad slutlig skatt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimated final tax"
           }
         }
       }
     },
-    "Uppskattad dragen skatt": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estimated withheld tax"
+    "Uppskattade nettobelopp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimated net amounts"
           }
         }
       }
     },
-    "Uppskattad slutlig skatt": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estimated final tax"
+    "Uppskattning" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimate"
           }
         }
       }
     },
-    "Uppskattade nettobelopp": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estimated net amounts"
+    "Utbetalning i april kräver normalt digitalt godkännande utan ändringar före Skatteverkets tidiga tidsfrist. Annars betalas en godkänd deklaration normalt i juni." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An April payout normally requires approving the tax return digitally without changes before the Tax Agency's early deadline. Otherwise an approved return is normally paid in June."
           }
         }
       }
     },
-    "Uppskattning": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estimate"
+    "Vald" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selected"
           }
         }
       }
     },
-    "Utbetalning i april kräver normalt digitalt godkännande utan ändringar före Skatteverkets tidiga tidsfrist. Annars betalas en godkänd deklaration normalt i juni.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "An April payout normally requires approving the tax return digitally without changes before the Tax Agency's early deadline. Otherwise an approved return is normally paid in June."
+    "Valfritt. Med en kalender i iCloud finns passen på alla dina enheter och kan läggas in från Kalender-appen. Du kan också hoppa över det här och lägga in pass direkt i appen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional. With a calendar in iCloud, your shifts are on all your devices and can be added from the Calendar app. You can also skip this and add shifts directly in the app."
           }
         }
       }
     },
-    "Vald": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Selected"
+    "Välj" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose"
           }
         }
       }
     },
-    "Valfritt. Med en kalender i iCloud finns passen på alla dina enheter och kan läggas in från Kalender-appen. Du kan också hoppa över det här och lägga in pass direkt i appen.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Optional. With a calendar in iCloud, your shifts are on all your devices and can be added from the Calendar app. You can also skip this and add shifts directly in the app."
+    "Välj dagar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Days"
           }
         }
       }
     },
-    "Vardagar %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Weekdays %@"
+    "Välj den första månaden som får det nya skatteavdraget. Beslutet gäller till och med december %@, om du inte lägger in ett nyare." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the first month with the new tax rate. The decision applies through December %@, unless you add a newer one."
           }
         }
       }
     },
-    "Varje månad ger hela månadslönen plus OB. Den räknas upp i takt med passen du har lagt in. Sysselsättningsgraden används när månadens schema inte är komplett.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Every month gives your full salary plus unsocial-hours pay. It counts up as you work the shifts you've added. The employment rate is used when the month's schedule isn't complete."
+    "Välj ett datum om något har ändrats, till exempel en ny lön. Rätta om uppgiften var fel från början. Då räknas alla pass i löneperioden om." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a date if something has changed, such as a new wage. Correct it if it was wrong from the start. All shifts in the pay period are then recalculated."
           }
         }
       }
     },
-    "Visa belopp": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show amounts"
+    "Välj kalender" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose calendar"
           }
         }
       }
     },
-    "Visar månadens intjänade belopp, timmar och skatteåterbäring.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shows the month's earnings, hours and tax refund."
+    "Välj kalender för dina pass" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a calendar for your shifts"
           }
         }
       }
     },
-    "Välj": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose"
+    "Välj minst en dag." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose at least one day."
           }
         }
       }
     },
-    "Välj den första månaden som får det nya skatteavdraget. Beslutet gäller till och med december %@, om du inte lägger in ett nyare.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose the first month with the new tax rate. The decision applies through December %@, unless you add a newer one."
+    "Välj vilken kalender dina pass ska synkas med." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose which calendar your shifts sync with."
           }
         }
       }
     },
-    "Välj ett datum om något har ändrats, till exempel en ny lön. Rätta om uppgiften var fel från början. Då räknas alla pass i löneperioden om.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose a date if something has changed, such as a new wage. Correct it if it was wrong from the start. All shifts in the pay period are then recalculated."
+    "Välkommen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welcome"
           }
         }
       }
     },
-    "Välj kalender": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose calendar"
+    "Vardagar %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weekdays %@"
           }
         }
       }
     },
-    "Välj kalender för dina pass": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose a calendar for your shifts"
+    "Varje månad ger hela månadslönen plus OB. Den räknas upp i takt med passen du har lagt in. Sysselsättningsgraden används när månadens schema inte är komplett." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every month gives your full salary plus unsocial-hours pay. It counts up as you work the shifts you've added. The employment rate is used when the month's schedule isn't complete."
           }
         }
       }
     },
-    "Välj vilken kalender dina pass ska synkas med.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose which calendar your shifts sync with."
+    "Visa belopp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show amounts"
           }
         }
       }
     },
-    "Välkommen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Welcome"
-          }
-        }
-      }
-    },
-    "tim": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "h"
-          }
-        }
-      }
-    },
-    "Ändra beslut": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit decision"
-          }
-        }
-      }
-    },
-    "Ålder, kommun, kyrkotillhörighet, andra arbetsgivare, förmåner, avdrag och kapitalinkomster ingår inte.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Age, municipality, church membership, other employers, benefits, deductions and capital income are not included."
-          }
-        }
-      }
-    },
-    "Återställ standardtider": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reset to standard hours"
-          }
-        }
-      }
-    },
-    "Åtkomst nekad": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Access denied"
-          }
-        }
-      }
-    },
-    "Öppna Inställningar": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open Settings"
-          }
-        }
-      }
-    },
-    "•": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "•"
+    "Visar månadens intjänade belopp, timmar och skatteåterbäring." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows the month's earnings, hours and tax refund."
           }
         }
       }
     }
   },
-  "version": "1.0"
+  "version" : "1.0"
 }

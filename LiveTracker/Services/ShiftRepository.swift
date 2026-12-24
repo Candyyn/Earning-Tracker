@@ -79,7 +79,13 @@ final class ShiftRepository {
     }
     
     func insert(_ shift: Shift) throws {
-        modelContext.insert(shift)
+        try insert([shift])
+    }
+
+    func insert(_ shifts: [Shift]) throws {
+        for shift in shifts {
+            modelContext.insert(shift)
+        }
         try modelContext.save()
         try refreshShifts()
     }

@@ -7,9 +7,35 @@ struct ShiftEditorSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Schema") {
-                    DatePicker("Börjar", selection: $editor.start, displayedComponents: [.date, .hourAndMinute])
-                    DatePicker("Slutar", selection: $editor.end, displayedComponents: [.date, .hourAndMinute])
+                Section {
+                    if editor.hasSeveralDays {
+                        DatePicker("Börjar", selection: Binding(
+                            get: { editor.start },
+                            set: { editor.setStart(timeOf: $0) }
+                        ), displayedComponents: [.hourAndMinute])
+                        DatePicker("Slutar", selection: Binding(
+                            get: { editor.end },
+                            set: { editor.setEnd(timeOf: $0) }
+                        ), displayedComponents: [.hourAndMinute])
+                    } else {
+                        DatePicker("Börjar", selection: $editor.start, displayedComponents: [.date, .hourAndMinute])
+                        DatePicker("Slutar", selection: $editor.end, displayedComponents: [.date, .hourAndMinute])
+                    }
+                    if !editor.isEditing {
+                        NavigationLink {
+                            ShiftDaysView(editor: editor)
+                        } label: {
+                            // An empty LabeledContent has no name in VoiceOver.
+                            if editor.hasSeveralDays {
+                                LabeledContent("Dagar") {
+                                    Text("\(editor.days.count) dagar")
+                                }
+                            } else {
+                                Text("Flera dagar")
+                            }
+                        }
+                        .accessibilityIdentifier("shiftEditor.days")
+                    }
                     Menu {
                         Button("Dag · 08:00-17:00") {
                             editor.applyPreset(startHour: 8, endHour: 17, breakStartHour: 12, breakEndHour: 13)
@@ -22,6 +48,21 @@ struct ShiftEditorSheet: View {
                         }
                     } label: {
                         Label("Använd standardpass", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90")
+                    }
+                } header: {
+                    Text("Schema")
+                } footer: {
+                    if editor.hasSeveralDays {
+                        VStack(alignment: .leading, spacing: 6) {
+                            if editor.endsNextDay {
+                                Text("Passen slutar dagen efter.")
+                            }
+                            let skipped = editor.skippedDays
+                            if !skipped.isEmpty {
+                                Text("Hoppas över, har redan ett pass då: \(dayList(skipped))")
+                                    .accessibilityIdentifier("shiftEditor.skipped")
+                            }
+                        }
                     }
                 }
 
@@ -52,7 +93,7 @@ struct ShiftEditorSheet: View {
                     }
                 }
             }
-            .navigationTitle(editor.isEditing ? "Redigera pass" : "Nytt pass")
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -73,5 +114,26 @@ struct ShiftEditorSheet: View {
                 Text("Osparade ändringar går förlorade.")
             }
         }
+        // Here and not only on the list, which cannot show an alert while
+        // this sheet covers it.
+        .alert("Passproblem", isPresented: Binding(
+            get: { editor.errorMessage != nil },
+            set: { if !$0 { editor.errorMessage = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(editor.errorMessage ?? "")
+        }
+    }
+
+    private var title: String {
+        if editor.isEditing { return String(localized: "Redigera pass") }
+        let count = editor.newShiftCount
+        return count > 1 ? String(localized: "\(count) nya pass") : String(localized: "Nytt pass")
+    }
+
+    private func dayList(_ days: [Date]) -> String {
+        days.map { $0.formatted(SwedishMarket.dateFormat().day().month(.abbreviated)) }
+            .formatted(.list(type: .and, width: .narrow))
     }
 }

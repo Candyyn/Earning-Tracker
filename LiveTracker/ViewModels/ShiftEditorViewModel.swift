@@ -5,13 +5,19 @@ import Observation
 @MainActor
 final class ShiftEditorViewModel {
     var start: Date {
-        didSet { alignBreakWithShift() }
+        didSet {
+            alignBreakWithShift()
+            if days.count == 1 { days = [calendar.startOfDay(for: start)] }
+        }
     }
     var end: Date
     var breakStart: Date
     var breakEnd: Date
     var breakPaid = false
     var includeBreak = false
+    /// The days that get the shift, as starts of day. With several of them
+    /// `start`, `end` and the break describe the shift on the first one.
+    private(set) var days: Set<Date>
     var editingShiftID: UUID?
     var selectedMonth: Date
     var errorMessage: String?
@@ -26,6 +32,7 @@ final class ShiftEditorViewModel {
         let breakEnd: Date
         let breakPaid: Bool
         let includeBreak: Bool
+        let days: Set<Date>
     }
 
     private let earningsViewModel: EarningsViewModel
@@ -46,6 +53,7 @@ final class ShiftEditorViewModel {
         self.end = currentDate
         self.breakStart = currentDate
         self.breakEnd = currentDate
+        self.days = [calendar.startOfDay(for: currentDate)]
         self.selectedMonth = calendar.dateInterval(of: .month, for: currentDate)?.start ?? currentDate
     }
 
@@ -58,12 +66,16 @@ final class ShiftEditorViewModel {
     }
 
     var validationMessage: String? {
+        guard !days.isEmpty else { return String(localized: "Välj minst en dag.") }
         guard start < end else { return String(localized: "Passet måste sluta efter att det börjar.") }
         guard end.timeIntervalSince(start) <= 24 * 60 * 60 else {
             return String(localized: "Ett pass kan inte vara längre än 24 timmar.")
         }
         if includeBreak && !(start <= breakStart && breakStart < breakEnd && breakEnd <= end) {
             return String(localized: "Rasten måste ligga inom passet och sluta efter att den börjar.")
+        }
+        if hasSeveralDays && skippedDays.count == days.count {
+            return String(localized: "Alla valda dagar har redan ett pass på de här tiderna.")
         }
         return nil
     }
@@ -95,6 +107,7 @@ final class ShiftEditorViewModel {
         } ?? currentDate
         editingShiftID = nil
         errorMessage = nil
+        days = [calendar.startOfDay(for: day)]
 
         if let latest = try? earningsViewModel.shiftRepository.latestShift() {
             useTimes(of: latest, on: day)
@@ -143,6 +156,11 @@ final class ShiftEditorViewModel {
         // Let a running sync finish instead of failing; nothing below suspends,
         // so no new sync can start before this edit is written.
         await earningsViewModel.calendarSync.waitUntilIdle()
+
+        if !isEditing && hasSeveralDays {
+            saveOnEveryDay()
+            return
+        }
 
         let repository = earningsViewModel.shiftRepository
         let shift: Shift
@@ -217,7 +235,142 @@ final class ShiftEditorViewModel {
         closeEditor()
     }
 
+    // MARK: - Several days
+
+    var hasSeveralDays: Bool {
+        days.count != 1
+    }
+
+    /// Whether the shift ends on another day than it starts.
+    var endsNextDay: Bool {
+        end > start && !calendar.isDate(start, inSameDayAs: end)
+    }
+
+    /// Chosen days where another shift overlaps these times. They are left
+    /// out, so a day is never counted twice.
+    var skippedDays: [Date] {
+        guard hasSeveralDays, start < end, let first = days.min(), let last = days.max(),
+              let existing = try? earningsViewModel.shiftRepository.shifts(
+                  from: moved(start, to: first), to: moved(end, to: last)
+              ) else { return [] }
+        return days.sorted().filter { day in
+            let dayStart = moved(start, to: day)
+            let dayEnd = moved(end, to: day)
+            return existing.contains { $0.end > dayStart && $0.start < dayEnd }
+        }
+    }
+
+    var newShiftCount: Int {
+        days.count - skippedDays.count
+    }
+
+    /// Chooses the days and moves the shift to the first of them.
+    func selectDays(_ newDays: Set<Date>) {
+        days = Set(newDays.map { calendar.startOfDay(for: $0) })
+        guard let first = days.min() else { return }
+        let values = (
+            start: moved(start, to: first), end: moved(end, to: first),
+            breakStart: moved(breakStart, to: first), breakEnd: moved(breakEnd, to: first)
+        )
+        start = values.start
+        end = values.end
+        breakStart = values.breakStart
+        breakEnd = values.breakEnd
+    }
+
+    /// Adds the days of the last chosen week to the week after it, so a
+    /// recurring schedule takes one tap per week.
+    func repeatLastWeek() {
+        guard let last = days.max(),
+              let week = calendar.dateInterval(of: .weekOfYear, for: last) else { return }
+        let copies = days.filter { $0 >= week.start }.compactMap {
+            calendar.date(byAdding: .day, value: 7, to: $0)
+        }
+        selectDays(days.union(copies))
+    }
+
+    /// With several days only the time of day is edited; a shift ending
+    /// earlier than it starts ends the day after.
+    func setStart(timeOf date: Date) {
+        start = place(timeOf: date, onOrAfter: calendar.startOfDay(for: start))
+        end = place(timeOf: end, onOrAfter: start)
+    }
+
+    func setEnd(timeOf date: Date) {
+        end = place(timeOf: date, onOrAfter: start)
+    }
+
+    /// `date` moved as many days as `day` is from the first day of the shift,
+    /// keeping its time of day also when the clocks change.
+    private func moved(_ date: Date, to day: Date) -> Date {
+        let offset = calendar.dateComponents([.day], from: calendar.startOfDay(for: start), to: day).day ?? 0
+        return calendar.date(byAdding: .day, value: offset, to: date) ?? date
+    }
+
+    private func saveOnEveryDay() {
+        let repository = earningsViewModel.shiftRepository
+        let newDays = days.subtracting(skippedDays).sorted()
+        var pending = newDays.map { day in
+            let shift = Shift(start: moved(start, to: day), end: moved(end, to: day))
+            if includeBreak {
+                shift.breakStart = moved(breakStart, to: day)
+                shift.breakEnd = moved(breakEnd, to: day)
+                shift.breakPaid = breakPaid
+            }
+            shift.updateDominantType(holidayService: repository.holidayService)
+            return shift
+        }
+        var saved: [Shift] = []
+        var calendarError: Error?
+
+        if earningsViewModel.calendarSync.shouldSynchronize {
+            // As for a single shift, iCloud goes first. If it fails halfway,
+            // the shifts it did take are kept and the other days stay chosen.
+            do {
+                try earningsViewModel.calendarSync.performMutation {
+                    while let shift = pending.first {
+                        let link = try repository.calendarService.save(shift)
+                        shift.calendarEventId = link.eventIdentifiers
+                        shift.calendarSyncIdentifier = link.syncIdentifier
+                        shift.calendarRevision = link.revision
+                        saved.append(pending.removeFirst())
+                    }
+                }
+            } catch {
+                calendarError = error
+            }
+        } else {
+            saved = pending
+            pending = []
+        }
+
+        do {
+            if !saved.isEmpty {
+                try repository.insert(saved)
+                earningsViewModel.trackerService.invalidateCache()
+            }
+        } catch {
+            if earningsViewModel.calendarSync.shouldSynchronize {
+                errorMessage = String(localized: "Passet sparades i iCloud men den lokala kopian kunde inte uppdateras: \(error.localizedDescription)")
+                Task {
+                    try? await earningsViewModel.synchronizeCalendarIfEnabled(referenceDate: selectedMonth)
+                }
+            } else {
+                errorMessage = String(localized: "Passet kunde inte sparas: \(error.localizedDescription)")
+            }
+            return
+        }
+
+        if let calendarError {
+            errorMessage = String(localized: "\(saved.count) av \(newDays.count) pass lades till. Resten kunde inte sparas i iCloud-kalendern: \(calendarError.localizedDescription)")
+            selectDays(Set(newDays.suffix(pending.count)))
+            return
+        }
+        closeEditor()
+    }
+
     func edit(_ shift: Shift) {
+        days = [calendar.startOfDay(for: shift.start)]
         selectedMonth = calendar.dateInterval(of: .month, for: shift.start)?.start ?? shift.start
         start = shift.start
         end = shift.end
@@ -373,7 +526,8 @@ final class ShiftEditorViewModel {
             breakStart: breakStart,
             breakEnd: breakEnd,
             breakPaid: breakPaid,
-            includeBreak: includeBreak
+            includeBreak: includeBreak,
+            days: days
         )
     }
 
