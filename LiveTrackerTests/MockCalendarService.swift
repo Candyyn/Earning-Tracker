@@ -9,6 +9,8 @@ final class MockCalendarService: CalendarProviding {
     /// Saves that succeed before `saveError` is thrown.
     var savesBeforeError = 0
     var fetchedShifts: [CalendarShift] = []
+    /// How long a save takes, for tests of what may happen meanwhile.
+    var saveDuration: Duration?
     private(set) var saveCallCount = 0
     private(set) var deleteCallCount = 0
     private(set) var operationLog: [String] = []
@@ -45,9 +47,10 @@ final class MockCalendarService: CalendarProviding {
         selectedCalendarTitle = title
     }
 
-    func save(_ shift: Shift) throws -> CalendarEventLink {
+    func save(_ shift: ShiftEventDraft) async throws -> CalendarEventLink {
         saveCallCount += 1
         operationLog.append("save")
+        if let saveDuration { try await Task.sleep(for: saveDuration) }
         if let saveError, saveCallCount > savesBeforeError { throw saveError }
         return CalendarEventLink(
             eventIdentifiers: "mock-event-\(shift.id.uuidString)",
@@ -61,7 +64,7 @@ final class MockCalendarService: CalendarProviding {
         return fetchedShifts
     }
 
-    func delete(_ shift: Shift) throws {
+    func delete(_ shift: ShiftEventDraft) throws {
         deleteCallCount += 1
         operationLog.append("delete")
     }

@@ -73,6 +73,21 @@ struct InputAndClassificationTests {
         ) == original)
     }
 
+    @Test func theShiftsLinkCanBeKeptInTheNotes() throws {
+        let link = ShiftDeepLink(shiftID: UUID(), referenceDate: try date(15, 8))
+        let notes = ShiftEventNotes.notes(
+            preservingUserTextFrom: "Egen text", breakStart: nil, breakEnd: nil, breakPaid: false, link: link
+        )
+        #expect(ShiftEventNotes.link(from: notes) == link)
+        #expect(ShiftEventNotes.removingMetadata(from: notes).hasPrefix("Egen text"))
+        // Without one, the notes look as they did in earlier versions.
+        let plain = ShiftEventNotes.notes(
+            preservingUserTextFrom: notes, breakStart: nil, breakEnd: nil, breakPaid: false
+        )
+        #expect(ShiftEventNotes.link(from: plain) == nil)
+        #expect(!plain.contains("link"))
+    }
+
     @Test func datesAreShownInSwedishTimeWhateverTheDeviceUses() throws {
         let deviceZone = NSTimeZone.default
         defer { NSTimeZone.default = deviceZone }

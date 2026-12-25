@@ -50,7 +50,7 @@ struct SalaryMonthPart {
 
         var settings = period
         settings.expectedMonthlyHours = planned / share
-        settings.recalculateRates()
+        settings.recalculateRates(incomeYear: month.year)
 
         self.settings = settings
         self.due = period.monthlySalary * share

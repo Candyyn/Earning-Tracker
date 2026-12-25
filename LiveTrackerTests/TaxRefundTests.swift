@@ -78,6 +78,35 @@ struct TaxRefundTests {
         ) == 4_445)
     }
 
+    /// The worked examples in SKV 433 edition 37, the technical description of
+    /// the 2027 tax tables.
+    @Test func rulesFor2027MatchSkatteverketsCalculationExamples() {
+        let rules = SwedishIncomeTaxRules.rules(for: 2027)
+        let municipalTaxRate = Decimal.exact("0.3284")
+
+        #expect(rules.generalDeduction(for: 120_000) == 37_500)
+        #expect(rules.generalDeduction(for: 324_000) == 32_100)
+        #expect(rules.stateIncomeTax(for: 695_000) == 6_940)
+        #expect(rules.generalPensionFee(for: 181_200) == 12_700)
+        #expect(rules.generalPensionFee(for: 900_000) == 48_900)
+        #expect(rules.earnedIncomeTaxReduction(for: 200_000) == 1_200)
+        #expect(rules.publicServiceFee(for: 100_000) == 1_000)
+        #expect(rules.publicServiceFee(for: 175_000) == 1_229)
+        #expect(rules.workIncomeTaxReduction(
+            for: 90_000, generalDeduction: 31_500, municipalTaxRate: municipalTaxRate
+        ) == 12_016)
+        #expect(rules.workIncomeTaxReduction(
+            for: 240_000, generalDeduction: 40_500, municipalTaxRate: municipalTaxRate
+        ) == 26_050)
+
+        #expect(SwedishIncomeTax.annualTax(
+            grossEmploymentIncome: 28_000, incomeYear: 2027, municipalTaxRate: municipalTaxRate
+        ) == 2_058)
+        #expect(SwedishIncomeTax.annualTax(
+            grossEmploymentIncome: 55_000, incomeYear: 2027, municipalTaxRate: municipalTaxRate
+        ) == 4_441)
+    }
+
     @Test func localTaxRateRangeProducesOrderedTaxAndBalanceRanges() throws {
         let month = EarningsBreakdown(
             grossPay: 100_000,

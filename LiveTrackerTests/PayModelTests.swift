@@ -58,7 +58,8 @@ struct PayModelTests {
     @Test func taxRulesAreFlaggedForYearsTheAppDoesNotKnow() {
         #expect(SwedishIncomeTax.hasRules(for: 2025))
         #expect(SwedishIncomeTax.hasRules(for: 2026))
-        #expect(!SwedishIncomeTax.hasRules(for: 2027))
+        #expect(SwedishIncomeTax.hasRules(for: 2027))
+        #expect(!SwedishIncomeTax.hasRules(for: 2028))
         #expect(!SwedishIncomeTax.hasRules(for: 2024))
     }
 

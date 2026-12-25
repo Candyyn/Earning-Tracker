@@ -1,13 +1,15 @@
 import Foundation
 
-/// Reads and writes the break details LiveTracker keeps in a calendar event's
-/// notes, leaving any text the user wrote there untouched.
-enum ShiftEventNotes {
+/// Reads and writes the details LiveTracker keeps in a calendar event's notes,
+/// leaving any text the user wrote there untouched.
+nonisolated enum ShiftEventNotes {
     struct BreakMetadata: Codable, Equatable {
         let version: Int
         let breakStart: Date?
         let breakEnd: Date?
         let breakPaid: Bool
+        /// The shift's link, for events whose URL field holds something else.
+        var link: URL?
 
         /// Break times are stored as dates, so an event moved or copied to
         /// another time in a calendar app still points at the old ones. Moves
@@ -23,7 +25,7 @@ enum ShiftEventNotes {
             let movedStart = breakStart.addingTimeInterval(offset)
             let movedEnd = breakEnd.addingTimeInterval(offset)
             guard fits(movedStart, movedEnd) else { return self }
-            return Self(version: version, breakStart: movedStart, breakEnd: movedEnd, breakPaid: breakPaid)
+            return Self(version: version, breakStart: movedStart, breakEnd: movedEnd, breakPaid: breakPaid, link: link)
         }
     }
 
@@ -47,7 +49,8 @@ enum ShiftEventNotes {
         preservingUserTextFrom existing: String?,
         breakStart: Date?,
         breakEnd: Date?,
-        breakPaid: Bool
+        breakPaid: Bool,
+        link: ShiftDeepLink? = nil
     ) -> String {
         let userText = removingMetadata(from: existing ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -55,7 +58,8 @@ enum ShiftEventNotes {
             version: 1,
             breakStart: breakStart,
             breakEnd: breakEnd,
-            breakPaid: breakPaid
+            breakPaid: breakPaid,
+            link: link?.url
         )
         let encoded = (try? encoder.encode(metadata))
             .flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
@@ -68,6 +72,10 @@ enum ShiftEventNotes {
         let json = notes[range.inner].trimmingCharacters(in: .whitespacesAndNewlines)
         guard let data = json.data(using: .utf8) else { return nil }
         return try? decoder.decode(BreakMetadata.self, from: data)
+    }
+
+    static func link(from notes: String?) -> ShiftDeepLink? {
+        ShiftDeepLink(url: breakMetadata(from: notes)?.link)
     }
 
     static func removingMetadata(from notes: String) -> String {

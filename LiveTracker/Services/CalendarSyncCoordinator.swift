@@ -29,14 +29,6 @@ enum CalendarSyncState: Equatable {
     }
 }
 
-enum CalendarSyncCoordinatorError: LocalizedError {
-    case busy
-
-    var errorDescription: String? {
-        String(localized: "En kalendersynkning pågår redan. Vänta ett ögonblick och försök igen.")
-    }
-}
-
 @Observable
 @MainActor
 final class CalendarSyncCoordinator {
@@ -55,6 +47,8 @@ final class CalendarSyncCoordinator {
     private let calendarService: CalendarProviding
     private let defaults: UserDefaults
     private var activeSync: Task<Void, Error>?
+    /// A change to the calendar, which never overlaps a sync or another change.
+    private var activeMutation: Task<Void, Never>?
     /// Set when a sync is requested while one runs; the running sync then
     /// does one more pass instead of a second sync being started.
     private var rerunRequested = false
@@ -132,15 +126,16 @@ final class CalendarSyncCoordinator {
         shouldSynchronize && calendarService.selectedCalendarTitle == nil
     }
 
-    func availableCalendars() throws -> [CalendarChoice] {
-        try calendarService.availableCalendars()
+    func availableCalendars() async throws -> [CalendarChoice] {
+        try await calendarService.availableCalendars()
     }
 
     /// Switches calendars; nil creates a new "Arbetspass" calendar. Waits for
     /// a running sync so the switch cannot land in the middle of one.
     func selectCalendar(identifier: String?) async throws {
-        await waitUntilIdle()
-        try calendarService.selectCalendar(identifier: identifier)
+        try await exclusively { [calendarService] in
+            try await calendarService.selectCalendar(identifier: identifier)
+        }
     }
 
     /// Runs `operation` as a sync after `delay`, coalescing bursts of calendar
@@ -171,6 +166,9 @@ final class CalendarSyncCoordinator {
             return
         }
 
+        while let activeMutation {
+            await activeMutation.value
+        }
         if let activeSync {
             try await activeSync.value
             return
@@ -197,26 +195,43 @@ final class CalendarSyncCoordinator {
         }
     }
 
-    /// Suspends until no sync is running. Callers that then mutate the
-    /// calendar without suspending again cannot overlap a sync.
+    /// Suspends until no sync or change is running.
     func waitUntilIdle() async {
-        while let activeSync {
-            _ = try? await activeSync.value
+        while activeSync != nil || activeMutation != nil {
+            _ = try? await activeSync?.value
+            await activeMutation?.value
         }
     }
 
-    func performMutation<T>(_ operation: () throws -> T) throws -> T {
-        guard activeSync == nil else {
-            throw CalendarSyncCoordinatorError.busy
+    /// Runs `operation` once nothing else is running, and keeps syncs and other
+    /// changes waiting until it is done.
+    private func exclusively<T: Sendable>(
+        _ operation: @escaping @MainActor () async throws -> T
+    ) async throws -> T {
+        await waitUntilIdle()
+        let task = Task { try await operation() }
+        activeMutation = Task {
+            _ = await task.result
+            self.activeMutation = nil
         }
-        state = .syncing
-        do {
-            let result = try operation()
-            refreshAuthorizationState()
-            return result
-        } catch {
-            state = .failed(error.localizedDescription)
-            throw error
+        return try await task.value
+    }
+
+    /// Runs a change to the calendar. `operation` must also store the change
+    /// locally: a sync that ran in between would add the shift a second time.
+    func performMutation<T: Sendable>(
+        _ operation: @escaping @MainActor () async throws -> T
+    ) async throws -> T {
+        try await exclusively {
+            self.state = .syncing
+            do {
+                let result = try await operation()
+                self.refreshAuthorizationState()
+                return result
+            } catch {
+                self.state = .failed(error.localizedDescription)
+                throw error
+            }
         }
     }
 }

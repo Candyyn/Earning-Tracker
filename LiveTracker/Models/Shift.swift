@@ -49,6 +49,13 @@ final class Shift: Identifiable {
         self.dominantShiftType = nil
     }
     
+    func setCalendarLink(_ link: CalendarEventLink) {
+        calendarEventId = link.eventIdentifiers
+        calendarSyncIdentifier = link.syncIdentifier
+        calendarRevision = link.revision
+        calendarMissingSince = nil
+    }
+
     @MainActor
     func updateDominantType(holidayService: HolidayProviding) {
         dominantShiftType = Self.calculateDominantType(

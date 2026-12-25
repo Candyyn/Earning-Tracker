@@ -103,10 +103,10 @@ struct ShiftView: View {
                                 shift: shift,
                                 shiftType: viewModel.dominantType(for: shift),
                                 earnings: viewModel.earningsForFullShift(shift)
-                            )
+                            ) {
+                                editor.edit(shift)
+                            }
                                 .accessibilityIdentifier("shifts.row")
-                                .contentShape(Rectangle())
-                                .onTapGesture { editor.edit(shift) }
                                 .swipeActions(edge: .leading, allowsFullSwipe: false) {
                                     Button("Redigera", systemImage: "pencil") {
                                         editor.edit(shift)
@@ -142,7 +142,7 @@ struct ShiftView: View {
         .sheet(isPresented: $editor.isEditorPresented) {
             ShiftEditorSheet(editor: editor)
                 .presentationDetents([.large])
-                .interactiveDismissDisabled(editor.isDirty)
+                .interactiveDismissDisabled(editor.isDirty || editor.isSaving)
         }
         .task(id: requestedLink) {
             if openRequestedShift() { return }
@@ -281,42 +281,56 @@ private struct ShiftRow: View {
     let shift: Shift
     let shiftType: ShiftType
     let earnings: Decimal
+    let onEdit: () -> Void
     @Environment(\.redactionReasons) private var redactionReasons
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(spacing: 12) {
+        Button(action: onEdit) {
+            content
+        }
+        .accessibilityLabel(accessibilityText)
+        .accessibilityHint("Öppnar passet för redigering.")
+    }
+
+    private var content: some View {
+        // Side by side there is no room for the largest text sizes.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
             Image(systemName: shiftType.systemImage)
                 .foregroundStyle(shiftType.tint)
-                .frame(width: 28)
+                .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : 28)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(timeRange)
                     .font(.body.weight(.medium))
                     .monospacedDigit()
-                HStack(spacing: 6) {
-                    Text(durationText)
-                    Text("•")
-                    Text(shiftType.displayName)
-                    if shift.breakStart != nil {
-                        Text("•")
-                        Text(shift.breakPaid ? "Betald rast" : "Rast")
-                    }
-                }
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                Text(details)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
 
-            Spacer(minLength: 8)
+            if !dynamicTypeSize.isAccessibilitySize {
+                Spacer(minLength: 8)
+            }
 
             Text(SwedishMarket.currencyWithOre(earnings))
                 .font(.body.weight(.semibold))
                 .monospacedDigit()
                 .privacySensitive()
         }
+        .foregroundStyle(.primary)
         .padding(.vertical, 3)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(accessibilityText)
-        .accessibilityHint("Dubbeltryck för att redigera passet.")
+    }
+
+    private var details: String {
+        var parts = [durationText, shiftType.displayName]
+        if shift.breakStart != nil {
+            parts.append(shift.breakPaid ? String(localized: "Betald rast") : String(localized: "Rast"))
+        }
+        return parts.joined(separator: " • ")
     }
 
     private var timeRange: String {

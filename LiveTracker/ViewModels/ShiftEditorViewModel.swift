@@ -33,6 +33,14 @@ final class ShiftEditorViewModel {
         let breakPaid: Bool
         let includeBreak: Bool
         let days: Set<Date>
+
+        func apply(to shift: Shift) {
+            shift.start = start
+            shift.end = end
+            shift.breakStart = includeBreak ? breakStart : nil
+            shift.breakEnd = includeBreak ? breakEnd : nil
+            shift.breakPaid = includeBreak && breakPaid
+        }
     }
 
     private let earningsViewModel: EarningsViewModel
@@ -153,16 +161,33 @@ final class ShiftEditorViewModel {
         isSaving = true
         defer { isSaving = false }
 
-        // Let a running sync finish instead of failing; nothing below suspends,
-        // so no new sync can start before this edit is written.
-        await earningsViewModel.calendarSync.waitUntilIdle()
-
-        if !isEditing && hasSeveralDays {
-            saveOnEveryDay()
-            return
+        await change { [self] inCalendar in
+            if !isEditing && hasSeveralDays {
+                try await saveOnEveryDay(inCalendar: inCalendar)
+            } else {
+                try await saveShift(inCalendar: inCalendar)
+            }
         }
+    }
 
+    /// Lets a running sync finish, then runs `operation` with nothing else
+    /// allowed to touch the shifts until both the calendar and the local copy
+    /// are written. `operation` shows its own errors; it throws those from the
+    /// calendar only so the sync state can show that it failed.
+    private func change(_ operation: @escaping @MainActor (_ inCalendar: Bool) async throws -> Void) async {
+        let calendarSync = earningsViewModel.calendarSync
+        await calendarSync.waitUntilIdle()
+        if calendarSync.shouldSynchronize {
+            try? await calendarSync.performMutation { try await operation(true) }
+        } else {
+            try? await operation(false)
+        }
+    }
+
+    private func saveShift(inCalendar: Bool) async throws {
         let repository = earningsViewModel.shiftRepository
+        // Taken now, so nothing can change them while the calendar is written.
+        let values = snapshot
         let shift: Shift
         let isNewShift: Bool
 
@@ -179,39 +204,35 @@ final class ShiftEditorViewModel {
             }
             isNewShift = false
         } else {
-            shift = Shift(start: start, end: end)
+            shift = Shift(start: values.start, end: values.end)
             isNewShift = true
         }
 
         var link: CalendarEventLink?
-        if earningsViewModel.calendarSync.shouldSynchronize {
+        if inCalendar {
             // iCloud is authoritative: write it first, and leave the local
             // shift untouched if that fails.
-            let candidate = Shift(
+            let draft = ShiftEventDraft(
                 id: shift.id,
-                start: start,
-                end: end,
+                start: values.start,
+                end: values.end,
+                breakStart: values.includeBreak ? values.breakStart : nil,
+                breakEnd: values.includeBreak ? values.breakEnd : nil,
+                breakPaid: values.includeBreak && values.breakPaid,
                 calendarEventId: shift.calendarEventId,
-                calendarSyncIdentifier: shift.calendarSyncIdentifier,
                 calendarRevision: shift.calendarRevision
             )
-            applyEditorValues(to: candidate)
             do {
-                link = try earningsViewModel.calendarSync.performMutation {
-                    try repository.calendarService.save(candidate)
-                }
+                link = try await repository.calendarService.save(draft)
             } catch {
                 errorMessage = String(localized: "Passet ändrades inte eftersom iCloud-kalendern inte kunde uppdateras: \(error.localizedDescription)")
-                return
+                throw error
             }
         }
 
-        applyEditorValues(to: shift)
+        values.apply(to: shift)
         if let link {
-            shift.calendarEventId = link.eventIdentifiers
-            shift.calendarSyncIdentifier = link.syncIdentifier
-            shift.calendarRevision = link.revision
-            shift.calendarMissingSince = nil
+            shift.setCalendarLink(link)
         }
         shift.updateDominantType(holidayService: repository.holidayService)
         do {
@@ -222,17 +243,21 @@ final class ShiftEditorViewModel {
             }
             earningsViewModel.trackerService.invalidateCache()
         } catch {
-            if link != nil {
-                errorMessage = String(localized: "Passet sparades i iCloud men den lokala kopian kunde inte uppdateras: \(error.localizedDescription)")
-                Task {
-                    try? await earningsViewModel.synchronizeCalendarIfEnabled(referenceDate: selectedMonth)
-                }
-            } else {
-                errorMessage = String(localized: "Passet kunde inte sparas: \(error.localizedDescription)")
-            }
+            reportLocalFailure(error, savedInCalendar: link != nil)
             return
         }
         closeEditor()
+    }
+
+    private func reportLocalFailure(_ error: Error, savedInCalendar: Bool) {
+        guard savedInCalendar else {
+            errorMessage = String(localized: "Passet kunde inte sparas: \(error.localizedDescription)")
+            return
+        }
+        errorMessage = String(localized: "Passet sparades i iCloud men den lokala kopian kunde inte uppdateras: \(error.localizedDescription)")
+        Task {
+            try? await earningsViewModel.synchronizeCalendarIfEnabled(referenceDate: selectedMonth)
+        }
     }
 
     // MARK: - Several days
@@ -307,7 +332,7 @@ final class ShiftEditorViewModel {
         return calendar.date(byAdding: .day, value: offset, to: date) ?? date
     }
 
-    private func saveOnEveryDay() {
+    private func saveOnEveryDay(inCalendar: Bool) async throws {
         let repository = earningsViewModel.shiftRepository
         let newDays = days.subtracting(skippedDays).sorted()
         var pending = newDays.map { day in
@@ -323,18 +348,13 @@ final class ShiftEditorViewModel {
         var saved: [Shift] = []
         var calendarError: Error?
 
-        if earningsViewModel.calendarSync.shouldSynchronize {
+        if inCalendar {
             // As for a single shift, iCloud goes first. If it fails halfway,
             // the shifts it did take are kept and the other days stay chosen.
             do {
-                try earningsViewModel.calendarSync.performMutation {
-                    while let shift = pending.first {
-                        let link = try repository.calendarService.save(shift)
-                        shift.calendarEventId = link.eventIdentifiers
-                        shift.calendarSyncIdentifier = link.syncIdentifier
-                        shift.calendarRevision = link.revision
-                        saved.append(pending.removeFirst())
-                    }
+                while let shift = pending.first {
+                    shift.setCalendarLink(try await repository.calendarService.save(ShiftEventDraft(shift)))
+                    saved.append(pending.removeFirst())
                 }
             } catch {
                 calendarError = error
@@ -350,21 +370,14 @@ final class ShiftEditorViewModel {
                 earningsViewModel.trackerService.invalidateCache()
             }
         } catch {
-            if earningsViewModel.calendarSync.shouldSynchronize {
-                errorMessage = String(localized: "Passet sparades i iCloud men den lokala kopian kunde inte uppdateras: \(error.localizedDescription)")
-                Task {
-                    try? await earningsViewModel.synchronizeCalendarIfEnabled(referenceDate: selectedMonth)
-                }
-            } else {
-                errorMessage = String(localized: "Passet kunde inte sparas: \(error.localizedDescription)")
-            }
+            reportLocalFailure(error, savedInCalendar: inCalendar)
             return
         }
 
         if let calendarError {
             errorMessage = String(localized: "\(saved.count) av \(newDays.count) pass lades till. Resten kunde inte sparas i iCloud-kalendern: \(calendarError.localizedDescription)")
             selectDays(Set(newDays.suffix(pending.count)))
-            return
+            throw calendarError
         }
         closeEditor()
     }
@@ -393,22 +406,26 @@ final class ShiftEditorViewModel {
     }
 
     func delete(_ shifts: [Shift]) async {
-        await earningsViewModel.calendarSync.waitUntilIdle()
+        let ids = shifts.map(\.id)
+        await change { [self] inCalendar in
+            try await deleteShifts(withIDs: ids, inCalendar: inCalendar)
+        }
+    }
+
+    private func deleteShifts(withIDs ids: [UUID], inCalendar: Bool) async throws {
         let repository = earningsViewModel.shiftRepository
-        // The sync may have removed some of these while we waited.
-        let shifts = shifts.compactMap { try? repository.shift(withID: $0.id) }
+        // A sync may have removed some of these while we waited.
+        let shifts = ids.compactMap { try? repository.shift(withID: $0) }
         guard !shifts.isEmpty else { return }
 
-        if earningsViewModel.calendarSync.shouldSynchronize {
+        if inCalendar {
             do {
-                try earningsViewModel.calendarSync.performMutation {
-                    for shift in shifts {
-                        try repository.calendarService.delete(shift)
-                    }
+                for shift in shifts {
+                    try await repository.calendarService.delete(ShiftEventDraft(shift))
                 }
             } catch {
                 errorMessage = String(localized: "Passet togs inte bort eftersom iCloud-kalendern inte kunde uppdateras: \(error.localizedDescription)")
-                return
+                throw error
             }
         }
 
@@ -417,7 +434,6 @@ final class ShiftEditorViewModel {
             earningsViewModel.trackerService.invalidateCache()
         } catch {
             errorMessage = String(localized: "Passen kunde inte tas bort: \(error.localizedDescription)")
-            return
         }
     }
 
@@ -529,14 +545,6 @@ final class ShiftEditorViewModel {
             includeBreak: includeBreak,
             days: days
         )
-    }
-
-    private func applyEditorValues(to shift: Shift) {
-        shift.start = start
-        shift.end = end
-        shift.breakStart = includeBreak ? breakStart : nil
-        shift.breakEnd = includeBreak ? breakEnd : nil
-        shift.breakPaid = includeBreak && breakPaid
     }
 
     private func closeEditor() {

@@ -129,6 +129,16 @@ final class SwiftDataPaySettingsStore: PaySettingsStoring {
         self.modelContext = modelContext
     }
 
+    /// Saves, or undoes every pending change so none of it is saved later.
+    private func commit() throws {
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            throw error
+        }
+    }
+
     func load() throws -> [PaySettings] {
         let descriptor = FetchDescriptor<PayPeriodRecord>(sortBy: [SortDescriptor(\.startRange)])
         return try modelContext.fetch(descriptor).map(\.paySettings)
@@ -148,7 +158,7 @@ final class SwiftDataPaySettingsStore: PaySettingsStoring {
         for removed in recordsByID.values {
             modelContext.delete(removed)
         }
-        try modelContext.save()
+        try commit()
     }
 
     func loadMonthHours() throws -> [WorkMonth: Decimal] {
@@ -168,7 +178,7 @@ final class SwiftDataPaySettingsStore: PaySettingsStoring {
         for (month, value) in remaining {
             modelContext.insert(MonthHoursRecord(month: month, hours: value))
         }
-        try modelContext.save()
+        try commit()
     }
 
     func loadTaxAdjustments() throws -> [WorkMonth: Decimal] {
@@ -188,7 +198,7 @@ final class SwiftDataPaySettingsStore: PaySettingsStoring {
         for (month, rate) in remaining {
             modelContext.insert(TaxAdjustmentRecord(month: month, rate: rate))
         }
-        try modelContext.save()
+        try commit()
     }
 }
 
@@ -196,19 +206,30 @@ final class SwiftDataPaySettingsStore: PaySettingsStoring {
 @MainActor
 final class InMemoryPaySettingsStore: PaySettingsStoring {
     private(set) var stored: [PaySettings] = []
+    /// Makes every save fail, for tests.
+    var saveError: Error?
 
     init(_ settings: [PaySettings] = []) {
         stored = settings
     }
 
     func load() throws -> [PaySettings] { stored }
-    func save(_ settings: [PaySettings]) throws { stored = settings }
+    func save(_ settings: [PaySettings]) throws {
+        if let saveError { throw saveError }
+        stored = settings
+    }
 
     private var monthHours: [WorkMonth: Decimal] = [:]
     func loadMonthHours() throws -> [WorkMonth: Decimal] { monthHours }
-    func saveMonthHours(_ hours: [WorkMonth: Decimal]) throws { monthHours = hours }
+    func saveMonthHours(_ hours: [WorkMonth: Decimal]) throws {
+        if let saveError { throw saveError }
+        monthHours = hours
+    }
 
     private var taxAdjustments: [WorkMonth: Decimal] = [:]
     func loadTaxAdjustments() throws -> [WorkMonth: Decimal] { taxAdjustments }
-    func saveTaxAdjustments(_ rates: [WorkMonth: Decimal]) throws { taxAdjustments = rates }
+    func saveTaxAdjustments(_ rates: [WorkMonth: Decimal]) throws {
+        if let saveError { throw saveError }
+        taxAdjustments = rates
+    }
 }

@@ -170,7 +170,9 @@ struct TrackingAndSyncTests {
         let day = try date(2026, 7, 1, 8)
         let august = try date(2026, 8, 3, 8)
         let usual = try #require(settings.paySettings(for: day)).withholdingRate
-        #expect(usual == settings.settings.first?.withholdingRate)
+        var period = try #require(settings.settings.first)
+        period.recalculateRates(incomeYear: 2026)
+        #expect(usual == period.withholdingRate)
 
         for number in 1...10 {
             try deps.viewModel.shiftRepository.insert(Shift(start: try date(2026, 7, number, 8), end: try date(2026, 7, number, 16)))
@@ -186,6 +188,26 @@ struct TrackingAndSyncTests {
         #expect(try #require(settings.paySettings(for: august)).withholdingRate == usual)
     }
 
+    /// Otherwise last year's shifts would change on New Year's Day.
+    @Test func eachShiftUsesTheTaxTableOfItsOwnYear() throws {
+        let deps = try makeDependencies(now: try date(2026, 12, 31, 12))
+        let settings = deps.viewModel.settingsVM
+        let id = try #require(settings.settings.first?.id)
+        settings.updateTaxMode(for: id, to: .table)
+
+        for payType in [PayType.hourly, .monthly] {
+            settings.updatePayType(for: id, to: payType)
+            for (year, month) in [(2026, 12), (2027, 1)] {
+                let applied = try #require(settings.paySettings(for: try date(year, month, 11, 12)))
+                var expected = applied
+                expected.recalculateRates(incomeYear: year)
+                #expect(applied.withholdingRate == expected.withholdingRate)
+                expected.recalculateRates(incomeYear: year == 2026 ? 2027 : 2026)
+                #expect(applied.withholdingRate != expected.withholdingRate)
+            }
+        }
+    }
+
     @Test func aTaxDecisionAppliesFromItsMonthUntilTheYearEnds() throws {
         let deps = try makeDependencies(now: try date(2026, 7, 10, 12))
         let settings = deps.viewModel.settingsVM
@@ -195,12 +217,13 @@ struct TrackingAndSyncTests {
             try #require(settings.paySettings(for: try date(year, month, 10, 12))).withholdingRate
         }
         let table = try rate(2026, 5)
+        let nextYearsTable = try rate(2027, 1)
 
         settings.setTaxAdjustment(rate: .exact("0.12"), from: WorkMonth(year: 2026, month: 3))
         #expect(try rate(2026, 2) == table)
         #expect(try rate(2026, 3) == .exact("0.12"))
         #expect(try rate(2026, 12) == .exact("0.12"))
-        #expect(try rate(2027, 1) == table)
+        #expect(try rate(2027, 1) == nextYearsTable)
 
         // A newer decision the same year takes over, also at 0 %.
         settings.setTaxAdjustment(rate: 0, from: WorkMonth(year: 2026, month: 9))
@@ -361,6 +384,30 @@ struct TrackingAndSyncTests {
 
         #expect(runs == 2)
         #expect(coordinator.state == .connected)
+    }
+
+    /// A sync between the calendar's copy and the local one would find a shift
+    /// it does not know and add it a second time.
+    @Test func aSyncWaitsUntilASavedShiftIsStoredLocally() async throws {
+        let now = try date(2026, 6, 15, 9)
+        let deps = try makeDependencies(now: now)
+        try await deps.viewModel.calendarSync.connect()
+        deps.calendarService.saveDuration = .milliseconds(200)
+        let editor = ShiftEditorViewModel(earningsViewModel: deps.viewModel, now: { now })
+        editor.presentNewShift()
+
+        let saving = Task { await editor.save() }
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(deps.calendarService.saveCallCount == 1)
+        var shiftsSeenBySync: Int?
+        try await deps.viewModel.calendarSync.performSync {
+            shiftsSeenBySync = try deps.container.mainContext.fetchCount(FetchDescriptor<Shift>())
+        }
+        await saving.value
+
+        #expect(shiftsSeenBySync == 1)
+        #expect(editor.errorMessage == nil)
+        #expect(deps.viewModel.calendarSync.state == .connected)
     }
 
     @Test func disconnectingDuringASyncStaysDisconnected() async throws {

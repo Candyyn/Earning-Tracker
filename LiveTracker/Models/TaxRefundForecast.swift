@@ -83,10 +83,10 @@ struct TaxRefundCalculator: Sendable {
     }
 }
 
-/// Swedish tax on employment income for someone under 66 with no other
+/// Swedish tax on employment income for someone under 67 (66 before 2027) with no other
 /// income, which is what Skatteverket's withholding tables (column 1) assume.
 enum SwedishIncomeTax {
-    static let supportedYears = 2025...2026
+    static let supportedYears = 2025...2027
 
     static func hasRules(for incomeYear: Int) -> Bool {
         supportedYears.contains(incomeYear)
@@ -169,7 +169,19 @@ struct SwedishIncomeTaxRules: Sendable {
     /// Years without published figures reuse the nearest known year; callers
     /// warn about that through `SwedishIncomeTax.hasRules(for:)`.
     static func rules(for incomeYear: Int) -> Self {
-        if incomeYear >= 2026 {
+        // SKV 433 edition 37: only the base amounts and the threshold changed.
+        if incomeYear >= 2027 {
+            return Self(
+                priceBaseAmount: 59_600,
+                incomeBaseAmount: 86_600,
+                stateTaxThreshold: 660_300,
+                workReductionUpperSlope: .exact("0.251"),
+                workReductionCapMultiplier: .exact("3.027"),
+                publicServiceFeeCapMultiplier: .exact("1.42")
+            )
+        }
+
+        if incomeYear == 2026 {
             return Self(
                 priceBaseAmount: 59_200,
                 incomeBaseAmount: 83_400,

@@ -6,6 +6,7 @@ import Testing
 private nonisolated func hasSimulatorCalendarAccess() -> Bool {
     #if targetEnvironment(simulator)
     EKEventStore.authorizationStatus(for: .event) == .fullAccess
+        || ProcessInfo.processInfo.environment["REQUIRE_CALENDAR_ACCESS"] != nil
     #else
     false
     #endif
@@ -13,19 +14,20 @@ private nonisolated func hasSimulatorCalendarAccess() -> Bool {
 
 /// Runs against the simulator's own calendar database, so it needs access:
 /// `xcrun simctl privacy <device> grant calendar studio.magnusson.LiveTrack`.
-/// Skipped where that has not been granted, and never run on a real device.
+/// Skipped where that has not been granted, and never run on a real device. CI
+/// sets `REQUIRE_CALENDAR_ACCESS`, so there a missing grant fails instead.
 @MainActor
 @Suite(.serialized, .enabled(if: hasSimulatorCalendarAccess()))
 struct CalendarManagerTests {
     private let calendar = SwedishMarket.calendar
 
-    @Test func aCopiedEventBecomesAShiftOfItsOwn() throws {
-        try withManager { manager, store, eventCalendar in
+    @Test func aCopiedEventBecomesAShiftOfItsOwn() async throws {
+        try await withManager { manager, store, eventCalendar in
             let shift = try makeShift()
-            _ = try manager.save(shift)
+            _ = try await manager.save(ShiftEventDraft(shift))
             try copyEvent(of: shift, daysLater: 1, store: store, calendar: eventCalendar)
 
-            let shifts = try fetch(manager)
+            let shifts = try await fetch(manager)
 
             #expect(shifts.count == 2)
             #expect(shifts.first?.id == shift.id)
@@ -36,27 +38,27 @@ struct CalendarManagerTests {
             #expect(copy.start == shift.start.addingTimeInterval(24 * 3600))
             #expect(copy.breakStart == shift.breakStart?.addingTimeInterval(24 * 3600))
             // The identities are now settled.
-            #expect(try fetch(manager).map(\.id) == shifts.map(\.id))
+            #expect(try await fetch(manager).map(\.id) == shifts.map(\.id))
         }
     }
 
-    @Test func deletingAShiftKeepsACopyOfItsEvent() throws {
-        try withManager { manager, store, eventCalendar in
+    @Test func deletingAShiftKeepsACopyOfItsEvent() async throws {
+        try await withManager { manager, store, eventCalendar in
             let shift = try makeShift()
-            _ = try manager.save(shift)
+            _ = try await manager.save(ShiftEventDraft(shift))
             try copyEvent(of: shift, daysLater: 1, store: store, calendar: eventCalendar)
             shift.calendarEventId = try #require(
                 events(store, eventCalendar).first { $0.startDate == shift.start }?.eventIdentifier
             )
 
-            try manager.delete(shift)
+            try await manager.delete(ShiftEventDraft(shift))
 
-            #expect(try fetch(manager).map(\.start) == [shift.start.addingTimeInterval(24 * 3600)])
+            #expect(try await fetch(manager).map(\.start) == [shift.start.addingTimeInterval(24 * 3600)])
         }
     }
 
-    @Test func allDayEventsAreNotShifts() throws {
-        try withManager { manager, store, eventCalendar in
+    @Test func allDayEventsAreNotShifts() async throws {
+        try await withManager { manager, store, eventCalendar in
             let event = EKEvent(eventStore: store)
             event.calendar = eventCalendar
             event.title = "Semester"
@@ -65,13 +67,13 @@ struct CalendarManagerTests {
             event.isAllDay = true
             try store.save(event, span: .thisEvent, commit: true)
 
-            #expect(try fetch(manager).isEmpty)
+            #expect(try await fetch(manager).isEmpty)
             #expect(try events(store, eventCalendar).first?.url == nil)
         }
     }
 
-    @Test func legacyWorkBreakWorkEventsStillCollapseIntoOneShift() throws {
-        try withManager { manager, store, eventCalendar in
+    @Test func legacyWorkBreakWorkEventsStillCollapseIntoOneShift() async throws {
+        try await withManager { manager, store, eventCalendar in
             let id = UUID()
             for (title, from, to) in [("Arbetspass", 8, 12), ("Rast (obetald)", 12, 13), ("Arbetspass", 13, 17)] {
                 let event = EKEvent(eventStore: store)
@@ -83,7 +85,7 @@ struct CalendarManagerTests {
                 try store.save(event, span: .thisEvent, commit: true)
             }
 
-            let shifts = try fetch(manager)
+            let shifts = try await fetch(manager)
 
             #expect(shifts.count == 1)
             #expect(shifts.first?.id == id)
@@ -93,20 +95,59 @@ struct CalendarManagerTests {
         }
     }
 
+    /// A calendar can hold events the user made, with a link to a meeting.
+    @Test func aLinkTheUserAddedIsKept() async throws {
+        try await withManager { manager, store, eventCalendar in
+            let meeting = try #require(URL(string: "https://example.com/meeting/123"))
+            let event = EKEvent(eventStore: store)
+            event.calendar = eventCalendar
+            event.title = "Kvällspass"
+            event.startDate = try date(15, 16)
+            event.endDate = try date(15, 23)
+            event.url = meeting
+            event.notes = "Ta med nycklar"
+            try store.save(event, span: .thisEvent, commit: true)
+
+            let imported = try #require(try await fetch(manager).first)
+            #expect(try events(store, eventCalendar).map(\.url) == [meeting])
+            // The identity settled, although it is not in the link.
+            #expect(try await fetch(manager).map(\.id) == [imported.id])
+
+            // Editing in the app finds the same event and leaves the link too.
+            let edited = ShiftEventDraft(
+                id: imported.id, start: imported.start, end: try date(15, 22),
+                breakStart: try date(15, 18), breakEnd: try date(15, 19), breakPaid: true,
+                calendarEventId: nil, calendarRevision: nil
+            )
+            _ = try await manager.save(edited)
+            let saved = try events(store, eventCalendar)
+            #expect(saved.map(\.url) == [meeting])
+            #expect(saved.first?.notes?.hasPrefix("Ta med nycklar") == true)
+            let reread = try #require(try await fetch(manager).first)
+            #expect(reread.id == imported.id)
+            #expect(reread.end == edited.end)
+            #expect(reread.breakStart == edited.breakStart)
+
+            try await manager.delete(edited)
+            #expect(try events(store, eventCalendar).isEmpty)
+        }
+    }
+
     // MARK: - Helpers
 
     /// Gives `body` a manager bound to a calendar of its own, removed afterwards.
-    private func withManager(_ body: (CalendarManager, EKEventStore, EKCalendar) throws -> Void) throws {
+    private func withManager(_ body: (CalendarManager, EKEventStore, EKCalendar) async throws -> Void) async throws {
         let suite = "CalendarManagerTests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        let store = EKEventStore()
+        // Shared with the manager to look at the same events; the tests take turns.
+        nonisolated(unsafe) let store = EKEventStore()
         let manager = CalendarManager(defaults: defaults, store: store)
-        try manager.selectCalendar(identifier: nil)
+        try await manager.selectCalendar(identifier: nil)
         let id = try #require(manager.selectedCalendarIdentifier)
-        let eventCalendar = try #require(store.calendar(withIdentifier: id))
+        nonisolated(unsafe) let eventCalendar = try #require(store.calendar(withIdentifier: id))
         defer { try? store.removeCalendar(eventCalendar, commit: true) }
-        try body(manager, store, eventCalendar)
+        try await body(manager, store, eventCalendar)
     }
 
     private func makeShift() throws -> Shift {
@@ -135,8 +176,8 @@ struct CalendarManagerTests {
         ))
     }
 
-    private func fetch(_ manager: CalendarManager) throws -> [CalendarShift] {
-        try manager.fetchShifts(from: try date(1, 0), to: try date(30, 0))
+    private func fetch(_ manager: CalendarManager) async throws -> [CalendarShift] {
+        try await manager.fetchShifts(from: try date(1, 0), to: try date(30, 0))
     }
 
     private func date(_ day: Int, _ hour: Int) throws -> Date {

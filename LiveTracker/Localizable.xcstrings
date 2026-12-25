@@ -659,16 +659,6 @@
         }
       }
     },
-    "Dubbeltryck för att redigera passet." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Double-tap to edit the shift."
-          }
-        }
-      }
-    },
     "Efter preliminärskatt. Beräknat är hela månadslönen plus OB för alla pass som är inlagda i månaden." : {
       "localizations" : {
         "en" : {
@@ -695,16 +685,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Custom amounts"
-          }
-        }
-      }
-    },
-    "En kalendersynkning pågår redan. Vänta ett ögonblick och försök igen." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A calendar sync is already running. Wait a moment and try again."
           }
         }
       }
@@ -1816,6 +1796,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open Settings"
+          }
+        }
+      }
+    },
+    "Öppnar passet för redigering." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the shift for editing."
           }
         }
       }

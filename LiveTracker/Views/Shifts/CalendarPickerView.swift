@@ -60,7 +60,7 @@ struct CalendarPickerView: View {
         }
         .navigationTitle("Välj kalender")
         .navigationBarTitleDisplayMode(.inline)
-        .task { load() }
+        .task { await load() }
         .confirmationDialog(
             "Byta kalender?",
             isPresented: Binding(
@@ -87,9 +87,9 @@ struct CalendarPickerView: View {
         }
     }
 
-    private func load() {
+    private func load() async {
         do {
-            calendars = try earningsViewModel.calendarSync.availableCalendars()
+            calendars = try await earningsViewModel.calendarSync.availableCalendars()
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -112,7 +112,7 @@ struct CalendarPickerView: View {
             defer { isWorking = false }
             do {
                 try await earningsViewModel.selectCalendar(identifier: choice.identifier)
-                load()
+                await load()
             } catch {
                 errorMessage = error.localizedDescription
             }

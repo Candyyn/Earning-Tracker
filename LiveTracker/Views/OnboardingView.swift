@@ -80,6 +80,14 @@ struct OnboardingView: View {
         } message: {
             Text(calendarError ?? "")
         }
+        .alert("Inställningsproblem", isPresented: Binding(
+            get: { settings.persistenceError != nil },
+            set: { if !$0 { settings.persistenceError = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(settings.persistenceError ?? "")
+        }
     }
 
     private var title: LocalizedStringKey {

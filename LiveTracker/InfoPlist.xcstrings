@@ -8,13 +8,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Intjanat"
+            "value" : "Intjänat"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Intjanat"
+            "value" : "Intjänat"
           }
         }
       }
@@ -44,7 +44,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Intjanat only uses calendar access when you connect Calendar, to create, update, delete and import your shifts."
+            "value" : "Intjänat only uses calendar access when you connect Calendar, to create, update, delete and import your shifts."
           }
         },
         "sv" : {
@@ -62,7 +62,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Intjanat only uses calendar access when you connect Calendar, to create, update, delete and import your shifts."
+            "value" : "Intjänat only uses calendar access when you connect Calendar, to create, update, delete and import your shifts."
           }
         },
         "sv" : {

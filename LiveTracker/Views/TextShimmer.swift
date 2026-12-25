@@ -34,11 +34,13 @@ struct TextShimmer: View {
         }
         
         ZStack {
+            // Shrinks rather than touching the edges at the largest text sizes.
             Text(text)
                 .contentTransition(.numericText(value: vm.currentlyHourly.doubleValue))
                 .animation(.default, value: vm.currentEarnings)
                 .font(.subheadline.weight(.bold).monospaced())
-                .foregroundColor(.secondary)
+                // The secondary style is too faint on the moving background.
+                .foregroundStyle(Color.primary.opacity(0.75))
                 .privacySensitive()
             
             if !reduceMotion {
@@ -46,7 +48,8 @@ struct TextShimmer: View {
                     .contentTransition(.numericText(value: vm.currentlyHourly.doubleValue))
                     .animation(.default, value: vm.currentEarnings)
                     .font(.subheadline.weight(.bold).monospaced())
-                    .foregroundStyle(shimmerColor)
+                    // Blended, since the plain colors are hard to read as text.
+                    .foregroundStyle(shimmerColor.mix(with: .primary, by: 0.4))
                     .privacySensitive()
                     .accessibilityHidden(true)
                     .phaseAnimator([false, true]) { content, phase in
@@ -63,5 +66,7 @@ struct TextShimmer: View {
                     }
             }
         }
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
     }
 }

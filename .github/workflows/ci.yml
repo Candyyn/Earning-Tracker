@@ -11,29 +11,64 @@ concurrency:
 
 jobs:
   ios:
-    name: iOS build and tests
+    name: ${{ matrix.name }}
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: ${{ matrix.timeout }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: iOS build and tests
+            runtime: ""
+            timeout: 45
+          # The oldest version the app supports. Keep it the same as
+          # IPHONEOS_DEPLOYMENT_TARGET in the project.
+          - name: iOS 18.6 tests
+            runtime: "18.6"
+            timeout: 75
     steps:
       - uses: actions/checkout@v4
 
       - name: Show Xcode version
         run: xcodebuild -version
 
+      - name: Install the iOS ${{ matrix.runtime }} simulator
+        if: matrix.runtime != ''
+        run: |
+          xcrun simctl list runtimes | grep -q "iOS ${{ matrix.runtime }}" \
+            || xcodebuild -downloadPlatform iOS -buildVersion ${{ matrix.runtime }}
+
       - name: Pick an iPhone simulator
         id: simulator
+        env:
+          RUNTIME: ${{ matrix.runtime }}
         run: |
-          id=$(xcrun simctl list devices available -j \
-            | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for r in d for x in d[r] if x["name"].startswith("iPhone")))')
+          if [ -n "$RUNTIME" ]; then
+            id=$(xcrun simctl create "CI iPhone" "iPhone 16" "com.apple.CoreSimulator.SimRuntime.iOS-${RUNTIME//./-}")
+          else
+            id=$(xcrun simctl list devices available -j \
+              | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for r in d for x in d[r] if x["name"].startswith("iPhone")))')
+          fi
           echo "id=$id" >> "$GITHUB_OUTPUT"
 
+      # The calendar tests use the simulator's own calendar.
+      - name: Start the simulator and allow calendar access
+        run: |
+          xcrun simctl bootstatus ${{ steps.simulator.outputs.id }} -b
+          xcrun simctl privacy ${{ steps.simulator.outputs.id }} grant calendar studio.magnusson.LiveTrack
+
+      # Not in parallel: that runs in copies of the simulator. The variable
+      # makes the calendar tests fail instead of being skipped without access.
       - name: Unit tests
+        env:
+          TEST_RUNNER_REQUIRE_CALENDAR_ACCESS: "1"
         run: |
           xcodebuild test \
             -project LiveTracker.xcodeproj \
             -scheme LiveTracker \
             -destination "id=${{ steps.simulator.outputs.id }}" \
             -only-testing:LiveTrackerTests \
+            -parallel-testing-enabled NO \
             CODE_SIGNING_ALLOWED=NO
 
       - name: UI tests
@@ -48,6 +83,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO
 
       - name: Release build
+        if: matrix.runtime == ''
         run: |
           xcodebuild build \
             -project LiveTracker.xcodeproj \

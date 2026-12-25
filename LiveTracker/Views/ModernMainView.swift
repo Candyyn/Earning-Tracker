@@ -33,7 +33,7 @@ struct EarningsDisplayView: View {
                     .accessibilityHidden(true)
             }
             .font(.subheadline)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.primary.opacity(0.75))
             
             Text(showsEarnings ? formattedEarnings : "***,**")
                 .contentTransition(.numericText(value: vm.currentEarnings.doubleValue))
@@ -48,10 +48,43 @@ struct EarningsDisplayView: View {
             TextShimmer(vm: vm, duration: 2)
                 .font(.subheadline)
         }
+        .padding(.horizontal)
     }
 
     private var formattedEarnings: String {
         SwedishMarket.currencyWithOre(vm.currentEarnings)
+    }
+}
+
+/// A round button on the dashboard: Liquid Glass where the system has it, and
+/// a material that looks close to it before that.
+private struct DashboardButton: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+    let action: () -> Void
+
+    @ScaledMetric(relativeTo: .title2) private var size: CGFloat = 65
+
+    var body: some View {
+        Button(action: action) {
+            if #available(iOS 26, *) {
+                icon.glassEffect(.regular.interactive(), in: .circle)
+            } else {
+                icon
+                    .background(.ultraThinMaterial, in: Circle())
+                    .shadow(color: Color.black.opacity(0.15), radius: 10, x: 0, y: 5)
+                    .overlay(Circle().stroke(Color.white.opacity(0.15), lineWidth: 1))
+            }
+        }
+        .accessibilityLabel(title)
+    }
+
+    private var icon: some View {
+        Image(systemName: systemImage)
+            .font(.title2)
+            .foregroundStyle(.primary)
+            .frame(width: size, height: size)
+            .contentShape(Circle())
     }
 }
 
@@ -65,7 +98,6 @@ struct ModernMainView: View {
     var sm: SettingsViewModel
 
     @Environment(\.scenePhase) private var scenePhase
-    @ScaledMetric(relativeTo: .title2) private var actionButtonSize: CGFloat = 65
     @State private var showSettings = false
     @State private var showShifts = false
     @State private var showEarnings = false
@@ -101,29 +133,10 @@ struct ModernMainView: View {
                 
                 // Floating Action Buttons
                 HStack(spacing: 40) {
-                    Button(action: { showShifts.toggle() }) {
-                        Image(systemName: "calendar")
-                            .font(.title2)
-                            .foregroundStyle(.primary)
-                            .frame(width: actionButtonSize, height: actionButtonSize)
-                            .background(.ultraThinMaterial, in: Circle())
-                            .shadow(color: Color.black.opacity(0.15), radius: 10, x: 0, y: 5)
-                            .overlay(Circle().stroke(Color.white.opacity(0.15), lineWidth: 1))
-                            .accessibilityLabel("Arbetspass")
-                    }
-                    .accessibilityIdentifier("dashboard.shifts")
-
-                    Button(action: { showSettings.toggle() }) {
-                        Image(systemName: "gearshape")
-                            .font(.title2)
-                            .foregroundStyle(.primary)
-                            .frame(width: actionButtonSize, height: actionButtonSize)
-                            .background(.ultraThinMaterial, in: Circle())
-                            .shadow(color: Color.black.opacity(0.15), radius: 10, x: 0, y: 5)
-                            .overlay(Circle().stroke(Color.white.opacity(0.15), lineWidth: 1))
-                            .accessibilityLabel("Inställningar")
-                    }
-                    .accessibilityIdentifier("dashboard.settings")
+                    DashboardButton(title: "Arbetspass", systemImage: "calendar") { showShifts.toggle() }
+                        .accessibilityIdentifier("dashboard.shifts")
+                    DashboardButton(title: "Inställningar", systemImage: "gearshape") { showSettings.toggle() }
+                        .accessibilityIdentifier("dashboard.settings")
                 }
                 .padding(.bottom, 40)
             }

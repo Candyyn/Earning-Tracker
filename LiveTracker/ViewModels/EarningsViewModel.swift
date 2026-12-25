@@ -119,7 +119,7 @@ final class EarningsViewModel {
         // iCloud is read first. Local-only records are drafts and may be
         // appended only after the authoritative snapshot has been applied.
         try await importCalendarShifts(referenceDate: referenceDate)
-        let exported = try shiftRepository.exportUnsyncedCalendarShifts(
+        let exported = try await shiftRepository.exportUnsyncedCalendarShifts(
             referenceDate: referenceDate
         )
         if exported > 0 {

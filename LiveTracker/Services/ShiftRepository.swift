@@ -14,13 +14,39 @@ final class ShiftRepository {
     let modelContext: ModelContext
     let holidayService: HolidayProviding
     let calendarService: CalendarProviding
+    @ObservationIgnored private let writeChanges: (ModelContext) throws -> Void
     
-    init(modelContext: ModelContext, holidayService: HolidayProviding, calendarService: CalendarProviding) {
+    /// `writeChanges` is replaced in tests, to see what a failed save leaves.
+    init(
+        modelContext: ModelContext,
+        holidayService: HolidayProviding,
+        calendarService: CalendarProviding,
+        writeChanges: @escaping (ModelContext) throws -> Void = { try $0.save() }
+    ) {
         self.modelContext = modelContext
+        self.writeChanges = writeChanges
         self.holidayService = holidayService
         self.calendarService = calendarService
     }
     
+    /// Saves, or undoes every pending change. Left in the context, they would
+    /// show in the app and be saved later although the user was told otherwise.
+    private func commit() throws {
+        do {
+            try writeChanges(modelContext)
+        } catch {
+            let edited = modelContext.changedModelsArray
+                .compactMap { $0 as? Shift }
+                .map(\.persistentModelID)
+            modelContext.rollback()
+            // The objects show the undone values until they are fetched again.
+            _ = try? modelContext.fetch(FetchDescriptor<Shift>(
+                predicate: #Predicate { edited.contains($0.persistentModelID) }
+            ))
+            throw error
+        }
+    }
+
     func refreshShifts(referenceDate: Date = .now, calendar: Calendar = SwedishMarket.calendar) throws {
         guard let start = calendar.date(
             from: calendar.dateComponents([.year, .month], from: referenceDate)
@@ -46,7 +72,7 @@ final class ShiftRepository {
             updatedDominantType = true
         }
         if updatedDominantType {
-            try modelContext.save()
+            try commit()
         }
     }
 
@@ -74,7 +100,7 @@ final class ShiftRepository {
         for shift in shifts {
             modelContext.delete(shift)
         }
-        try modelContext.save()
+        try commit()
         try refreshShifts()
     }
     
@@ -86,12 +112,12 @@ final class ShiftRepository {
         for shift in shifts {
             modelContext.insert(shift)
         }
-        try modelContext.save()
+        try commit()
         try refreshShifts()
     }
     
     func save() throws {
-        try modelContext.save()
+        try commit()
         try refreshShifts()
     }
 
@@ -129,7 +155,7 @@ final class ShiftRepository {
             try detachShiftsFromPreviousCalendar()
             calendarService.acknowledgeCalendarChange()
         }
-        let calendarShifts = try calendarService.fetchShifts(
+        let calendarShifts = try await calendarService.fetchShifts(
             from: interval.start,
             to: interval.end
         )
@@ -169,13 +195,13 @@ final class ShiftRepository {
             shift.calendarRevision = nil
             shift.calendarMissingSince = nil
         }
-        try modelContext.save()
+        try commit()
     }
 
     func exportUnsyncedCalendarShifts(
         referenceDate: Date = .now,
         calendar: Calendar = SwedishMarket.calendar
-    ) throws -> Int {
+    ) async throws -> Int {
         let interval = try calendarSyncInterval(referenceDate: referenceDate, calendar: calendar)
         let start = interval.start
         let end = interval.end
@@ -188,12 +214,8 @@ final class ShiftRepository {
 
         let shifts = try modelContext.fetch(descriptor)
         for shift in shifts {
-            let link = try calendarService.save(shift)
-            shift.calendarEventId = link.eventIdentifiers
-            shift.calendarSyncIdentifier = link.syncIdentifier
-            shift.calendarRevision = link.revision
-            shift.calendarMissingSince = nil
-            try modelContext.save()
+            shift.setCalendarLink(try await calendarService.save(ShiftEventDraft(shift)))
+            try commit()
         }
         return shifts.count
     }

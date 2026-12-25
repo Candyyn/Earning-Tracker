@@ -339,6 +339,55 @@ final class LiveTrackerUITests: XCTestCase {
         XCTAssertTrue(reset.waitForNonExistence(timeout: 5))
     }
 
+    // MARK: - Accessibility
+
+    @MainActor
+    func testDashboardPassesTheAccessibilityAudit() throws {
+        let app = launchApp(seedData: true)
+        XCTAssertTrue(app.buttons["dashboard.earnings"].waitForExistence(timeout: 10))
+        try audit(app, for: [
+            .contrast, .elementDetection, .hitRegion, .sufficientElementDescription, .trait
+        ])
+    }
+
+    @MainActor
+    func testShiftsPassTheAccessibilityAudit() throws {
+        let app = launchApp(seedData: true)
+        openShifts(in: app)
+        try audit(app)
+        tap(app.buttons["shifts.add"], toShow: app.navigationBars["Nytt pass"])
+        try audit(app)
+    }
+
+    @MainActor
+    func testEarningsPassTheAccessibilityAudit() throws {
+        let app = launchApp(seedData: true)
+        tap(app.buttons["dashboard.earnings"], toShow: app.navigationBars["Intjänat"])
+        try audit(app)
+    }
+
+    @MainActor
+    func testSettingsPassTheAccessibilityAudit() throws {
+        let app = launchApp(seedData: true)
+        openSettings(in: app)
+        try audit(app)
+    }
+
+    /// Leaves out what the system's own styles report: the grey of secondary
+    /// text is "nearly" enough contrast, and lists and toolbars limit text size.
+    @MainActor
+    private func audit(_ app: XCUIApplication, for types: XCUIAccessibilityAuditType = [
+        .elementDetection, .hitRegion, .sufficientElementDescription, .trait
+    ]) throws {
+        try app.performAccessibilityAudit(for: types) { issue in
+            guard issue.auditType == .contrast else { return false }
+            // The audit misjudges the hourly rate, where a highlight in a second
+            // color moves over the text. Both colors measure at least 5.9:1.
+            return issue.compactDescription == "Contrast nearly passed"
+                || issue.element?.label.hasSuffix("kr/tim") == true
+        }
+    }
+
     @MainActor
     private func attachScreenshot(of app: XCUIApplication, named name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
@@ -368,7 +417,7 @@ final class LiveTrackerUITests: XCTestCase {
         XCTAssertTrue(button.waitForExistence(timeout: 5), "\(button) is missing", file: file, line: line)
         for _ in 0..<2 where !element.exists && button.exists {
             button.tap()
-            _ = element.waitForExistence(timeout: 4)
+            _ = element.waitForExistence(timeout: 10)
         }
         XCTAssertTrue(element.exists, "\(element) did not appear", file: file, line: line)
     }

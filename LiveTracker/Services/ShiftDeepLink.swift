@@ -2,7 +2,7 @@ import Foundation
 
 /// The `livetracker://shift/<uuid>?start=<unix>` format, used both as the
 /// deep link stored on calendar events and as the shift's durable identity.
-struct ShiftDeepLink: Equatable, Sendable {
+nonisolated struct ShiftDeepLink: Equatable, Sendable {
     private static let scheme = "livetracker"
     private static let host = "shift"
     private static let startKey = "start"

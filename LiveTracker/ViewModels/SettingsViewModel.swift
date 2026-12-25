@@ -13,31 +13,20 @@ import Observation
 final class SettingsViewModel {
     var settings: [PaySettings] {
         didSet {
-            revision &+= 1
-            save()
-            changeHandler?()
+            persist({ try store.save(settings) }, orUndo: { settings = oldValue })
         }
     }
 
     /// Hours for months that differ from the pay period's usual hours.
     private(set) var monthHours: [WorkMonth: Decimal] = [:] {
         didSet {
-            revision &+= 1
-            saveMonthHours()
-            changeHandler?()
+            persist({ try store.saveMonthHours(monthHours) }, orUndo: { monthHours = oldValue })
         }
     }
     
     private var taxAdjustmentRates: [WorkMonth: Decimal] = [:] {
         didSet {
-            revision &+= 1
-            do {
-                try store.saveTaxAdjustments(taxAdjustmentRates)
-                persistenceError = nil
-            } catch {
-                persistenceError = String(localized: "Dina löneinställningar kunde inte sparas: \(error.localizedDescription)")
-            }
-            changeHandler?()
+            persist({ try store.saveTaxAdjustments(taxAdjustmentRates) }, orUndo: { taxAdjustmentRates = oldValue })
         }
     }
 
@@ -57,6 +46,10 @@ final class SettingsViewModel {
     var persistenceError: String?
     var periodErrorMessage: String?
     private(set) var revision: UInt64 = 0
+    @ObservationIgnored private var isUndoing = false
+    /// While loading, a failed save keeps what was loaded: going back to the
+    /// defaults would let the next change overwrite the real settings.
+    @ObservationIgnored private var isLoading = true
 
     private let defaults: UserDefaults
     private let store: PaySettingsStoring
@@ -90,6 +83,7 @@ final class SettingsViewModel {
         
         self.settings = [Self.makeDefault()]
         defer {
+            isLoading = false
             // People who set up pay before first-run setup existed skip it.
             if !hasCompletedOnboarding && hasConfiguredPay {
                 hasCompletedOnboarding = true
@@ -155,7 +149,8 @@ final class SettingsViewModel {
         if hours > 0 {
             adjusted.expectedMonthlyHours = hours
         }
-        adjusted.recalculateRates()
+        // The year the hours are worked in decides the tax, not today's year.
+        adjusted.recalculateRates(incomeYear: month.year)
         adjustedSettings[key] = adjusted
         return adjusted
     }
@@ -281,6 +276,7 @@ final class SettingsViewModel {
         monthHours = original.monthHours
         scheduledHours = original.scheduledHours
         shiftRevision = original.shiftRevision
+        isLoading = false
     }
 
     func hasShifts(in id: UUID) -> Bool {
@@ -450,22 +446,23 @@ final class SettingsViewModel {
         periodErrorMessage = nil
     }
 
-    func save() {
+    /// Saves a change that was just made. When that fails the change is taken
+    /// back, so the app never shows or calculates with settings it has not kept.
+    private func persist(_ save: () throws -> Void, orUndo undo: () -> Void) {
+        guard !isUndoing else { return }
+        revision &+= 1
         do {
-            try store.save(settings)
+            try save()
             persistenceError = nil
         } catch {
             persistenceError = String(localized: "Dina löneinställningar kunde inte sparas: \(error.localizedDescription)")
+            if !isLoading {
+                isUndoing = true
+                undo()
+                isUndoing = false
+            }
         }
-    }
-
-    private func saveMonthHours() {
-        do {
-            try store.saveMonthHours(monthHours)
-            persistenceError = nil
-        } catch {
-            persistenceError = String(localized: "Dina löneinställningar kunde inte sparas: \(error.localizedDescription)")
-        }
+        changeHandler?()
     }
 
     private static func decodeSettings(from data: Data) throws -> [PaySettings] {

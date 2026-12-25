@@ -93,11 +93,13 @@ struct ShiftEditorSheet: View {
                     }
                 }
             }
+            .disabled(editor.isSaving)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Avbryt") { editor.requestDismissal() }
+                        .disabled(editor.isSaving)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(editor.isEditing ? "Spara" : "Lägg till") {
